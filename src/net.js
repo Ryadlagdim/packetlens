@@ -104,10 +104,10 @@ export class Lab {
 }
 
 export function resetConfig(dev) {
-  const cfg = { hostname: dev.name, vlans: new Map([[1, 'default']]), routes: [], pools: [], excluded: [], gateway: '', dns: '', dnsRecords: {}, dhcp: false, ssid: 'PacketLens', domain: '' };
+  const cfg = { hostname: dev.name, vlans: new Map([[1, 'default']]), routes: [], pools: [], excluded: [], gateway: '', dns: '', dnsRecords: {}, acls: new Map(), dhcp: false, ssid: 'PacketLens', domain: '' };
   dev.cfg = cfg;
   for (const i of dev.ifs) {
-    i.shutdown = dev.type === 'router'; i.ip = ''; i.mask = ''; i.desc = ''; i.encap = null; i.dhcp = false;
+    i.shutdown = dev.type === 'router'; i.ip = ''; i.mask = ''; i.desc = ''; i.encap = null; i.dhcp = false; i.aclIn = ''; i.aclOut = '';
     if (isL2(dev)) { i.mode = 'access'; i.accessVlan = 1; i.nativeVlan = 1; i.allowed = null; }
   }
   dev.ifs = dev.ifs.filter((i) => !i.parent);
@@ -246,15 +246,38 @@ function icmpErr(lab, dev, ingress, orig, type, code) {
   sendIp(lab, dev, { dst: orig.src, proto: 1, payload: C.icmp({ type, code, payload }), src: ingress.ip, ttl: 64 });
 }
 
+
+// ---- access lists ----
+const wildMatch = (spec, ip) => spec.any || (spec.host ? ip === spec.host : (((ipToInt(ip) ^ ipToInt(spec.net)) & ~ipToInt(spec.wild)) >>> 0) === 0);
+export function aclCheck(dev, name, ip) {
+  if (!name) return true;
+  const acl = dev.cfg.acls.get(name);
+  if (!acl) return true; // an interface that names a missing list permits everything, as IOS does
+  const l4 = ip.proto === 6 || ip.proto === 17 ? { sp: u16(ip.payload, 0), dp: u16(ip.payload, 2) } : null;
+  for (const e of acl.entries) {
+    if (e.ext) {
+      if (e.proto !== 'ip' && (({ icmp: 1, tcp: 6, udp: 17 })[e.proto] !== ip.proto)) continue;
+      if (!wildMatch(e.dst, ip.dst)) continue;
+      if (e.port !== null && (!l4 || l4.dp !== e.port)) continue;
+    }
+    if (!wildMatch(e.src, ip.src)) continue;
+    e.hits++;
+    return e.action === 'permit';
+  }
+  return false; // implicit deny
+}
+
 function ipRx(lab, dev, ifc, b, e, toMe) {
   const ip = parseIp(b, e.off);
   if (!ip) return;
+  if (dev.type === 'router' && ifc.aclIn && !aclCheck(dev, ifc.aclIn, ip)) return icmpErr(lab, dev, ifc, ip, 3, 13);
   const mine = isMine(dev, ip.dst) || ip.dst === '255.255.255.255' || (ifc.ip && ifc.mask && ip.dst === bcastOf(ifc.ip, ifc.mask));
   if (mine) return localDeliver(lab, dev, ifc, ip, e);
   if (dev.type !== 'router' || !toMe) return;
   if (ip.ttl <= 1) return icmpErr(lab, dev, ifc, ip, 11, 0);
   const r = lookup(dev, ip.dst);
   if (!r) return icmpErr(lab, dev, ifc, ip, 3, 0);
+  if (r.ifc.aclOut && !aclCheck(dev, r.ifc.aclOut, ip)) return icmpErr(lab, dev, ifc, ip, 3, 13);
   const pkt = C.ipv4({ src: ip.src, dst: ip.dst, proto: ip.proto, ttl: ip.ttl - 1, id: ip.id, df: false, tos: ip.tos, payload: ip.payload });
   emit(lab, dev, r.ifc, r.nh || ip.dst, pkt);
 }

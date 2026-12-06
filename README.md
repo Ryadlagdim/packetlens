@@ -28,7 +28,9 @@ Place PCs, servers, switches, routers and Wi-Fi access points on a canvas, conne
 - **Storage**: running-config versus startup-config (unsaved changes are lost on a power cycle), MAC table, ARP table, routing table, DHCP bindings. Configurations can be pasted in, applied, and downloaded as text. Exported configs re-import to an identical result (tested).
 - **Labs**: 5 example labs with goals that are checked live (switch basics, router, VLANs with router on a stick, DHCP and DNS, a troubleshooting lab with two faults). The labs are saved in your browser automatically, and can be saved to and opened from a file.
 
-**What the simulator is not.** It is a behaviour simulation of a subset, not device firmware or a virtual machine running real IOS. Syntax and output imitate Cisco IOS but are not identical, and many commands, defaults and edge cases are missing. Timing is simulated (one millisecond per cable crossed, no queues or loss). Not simulated: spanning tree (a switching loop is cut off after a fixed number of frames instead of being blocked), routing protocols (OSPF, RIP, EIGRP), NAT, ACLs, IPv6 routing, real Wi-Fi radio and security (an access point is modelled as a bridge), VTP, port security, QoS. A config that works here has passed a small, simplified model. Always verify it on real hardware or a real emulator before using it in production.
+**ACLs.** Routers support numbered (1-99 standard, 100-199 extended) and named access lists with `permit`/`deny`, `ip access-group <list> in|out` per interface, an implicit deny, hit counters in `show access-lists`, and ICMP "administratively prohibited" replies. Stateless only: no `established`, no port ranges, no logging.
+
+**What the simulator is not.** It is a behaviour simulation of a subset, not device firmware or a virtual machine running real IOS. Syntax and output imitate Cisco IOS but are not identical, and many commands, defaults and edge cases are missing. Timing is simulated (one millisecond per cable crossed, no queues or loss). Not simulated: spanning tree (a switching loop is cut off after a fixed number of frames instead of being blocked), routing protocols (OSPF, RIP, EIGRP), NAT, IPv6 routing, real Wi-Fi radio and security (an access point is modelled as a bridge), VTP, port security, QoS. A config that works here has passed a small, simplified model. Always verify it on real hardware or a real emulator before using it in production.
 
 ## Limits
 
@@ -46,7 +48,7 @@ Place PCs, servers, switches, routers and Wi-Fi access points on a canvas, conne
 ```
 npm install
 npm run build     # bundles src/app.js into docs/app.js
-npm test          # 37 unit tests, node:test
+npm test          # 39 unit tests, node:test
 npm run test:ui   # 20 browser checks with Puppeteer (needs Chrome, set CHROME if not at /usr/bin/google-chrome)
 ```
 

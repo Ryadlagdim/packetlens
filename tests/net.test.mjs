@@ -161,3 +161,35 @@ test('a switching loop is cut off instead of freezing the browser', () => {
   assert.ok(lab.storm, 'storm detected');
   assert.ok(Date.now() - t0 < 2000);
 });
+
+test('ACLs: extended deny on an interface blocks ping, permits the rest, counts hits and round-trips', () => {
+  const { lab, sw, r, a, b, run } = vlanLab();
+  run(sw, SW); run(r, RT);
+  hostExec(lab, a, 'ip address 10.0.10.2 255.255.255.0 10.0.10.1');
+  hostExec(lab, b, 'ip address 10.0.20.2 255.255.255.0 10.0.20.1');
+  assert.equal(ping(lab, a, '10.0.20.2', 1)[0].kind, 'reply');
+  const out = run(r, 'enable\nconf t\nip access-list extended BLOCK\n deny icmp 10.0.10.0 0.0.0.255 host 10.0.20.2\n permit ip any any\nexit\ninterface gi0/0.10\n ip access-group BLOCK in\nend\nshow access-lists');
+  assert.match(out, /Extended IP access list BLOCK/);
+  const res = ping(lab, a, '10.0.20.2', 1)[0];
+  assert.equal(res.kind, 'unreach');
+  assert.equal(res.code, 13);
+  assert.equal(ping(lab, b, '10.0.10.2', 1)[0].kind, 'timeout', 'the echo reply re-enters through the filtered interface, as on a real router');
+  assert.match(run(r, 'show access-lists'), /2 matches/);
+  const cfg = genRunning(r);
+  assert.match(cfg, /ip access-list extended BLOCK/);
+  assert.match(cfg, /ip access-group BLOCK in/);
+  importConfig(lab, r, cfg);
+  assert.equal(genRunning(r), cfg);
+  run(r, 'conf t\nno ip access-group BLOCK in\nend');
+  assert.equal(ping(lab, a, '10.0.20.2', 1)[0].kind, 'reply');
+});
+
+test('ACLs: numbered standard list has an implicit deny', () => {
+  const { lab, sw, r, a, b, run } = vlanLab();
+  run(sw, SW); run(r, RT);
+  hostExec(lab, a, 'ip address 10.0.10.2 255.255.255.0 10.0.10.1');
+  hostExec(lab, b, 'ip address 10.0.20.2 255.255.255.0 10.0.20.1');
+  run(r, 'enable\nconf t\naccess-list 5 permit host 10.0.10.9\ninterface gi0/0.20\n ip access-group 5 out\nend');
+  assert.equal(ping(lab, a, '10.0.20.2', 1)[0].code, 13);
+  assert.match(run(r, 'conf t\naccess-list 100 permit tcp any any eq banana'), /Invalid port/);
+});

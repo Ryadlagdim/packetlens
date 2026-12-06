@@ -17,7 +17,7 @@ export function findIface(dev, text, create = false) {
   const name = `${base.name}.${m[3]}`;
   let sub = dev.ifs.find((i) => i.name === name);
   if (!sub && create) {
-    sub = { name, parent: base.name, mac: base.mac, shutdown: false, ip: '', mask: '', desc: '', encap: null, dhcp: false };
+    sub = { name, parent: base.name, mac: base.mac, shutdown: false, ip: '', mask: '', desc: '', encap: null, dhcp: false, aclIn: '', aclOut: '' };
     dev.ifs.push(sub);
   }
   return sub || null;
@@ -60,6 +60,8 @@ export function genRunning(dev) {
       if (i.dhcp) L.push(' ip address dhcp');
       else if (i.ip) L.push(` ip address ${i.ip} ${i.mask}`);
       else L.push(' no ip address');
+      if (i.aclIn) L.push(` ip access-group ${i.aclIn} in`);
+      if (i.aclOut) L.push(` ip access-group ${i.aclOut} out`);
     }
     if (i.shutdown) L.push(' shutdown');
     L.push('!');
@@ -75,10 +77,51 @@ export function genRunning(dev) {
     }
     for (const r of c.routes) L.push(`ip route ${r.net} ${r.mask} ${r.nh}`);
     if (c.routes.length) L.push('!');
+    for (const [name, a] of c.acls) {
+      if (/^\d+$/.test(name)) for (const e of a.entries) L.push(`access-list ${name} ${fmtAcl(e)}`);
+      else { L.push(`ip access-list ${a.ext ? 'extended' : 'standard'} ${name}`); for (const e of a.entries) L.push(` ${fmtAcl(e)}`); }
+      L.push('!');
+    }
   }
   L.push('end');
   return L.join('\n');
 }
+
+
+// ---- access lists (CLI side) ----
+const specText = (s) => (s.any ? 'any' : s.host ? `host ${s.host}` : `${s.net} ${s.wild}`);
+export const fmtAcl = (e) => (e.ext ? `${e.action} ${e.proto} ${specText(e.src)} ${specText(e.dst)}${e.port !== null ? ` eq ${e.port}` : ''}` : `${e.action} ${specText(e.src)}`);
+const PORTS = { www: 80, http: 80, https: 443, domain: 53, telnet: 23, ssh: 22, ftp: 21, smtp: 25 };
+function parseSpec(t, i) {
+  if (t[i] === 'any') return { spec: { any: true }, next: i + 1 };
+  if (t[i] === 'host' && validIp(t[i + 1])) return { spec: { host: t[i + 1] }, next: i + 2 };
+  if (validIp(t[i]) && validIp(t[i + 1])) return { spec: { net: t[i], wild: t[i + 1] }, next: i + 2 };
+  if (validIp(t[i])) return { spec: { host: t[i] }, next: i + 1 };
+  return null;
+}
+export function parseAclEntry(tokens, ext) {
+  const t = tokens.map((x) => x.toLowerCase());
+  if (t[0] !== 'permit' && t[0] !== 'deny') return '% Invalid input detected. Start with permit or deny.';
+  const e = { action: t[0], ext, hits: 0, port: null };
+  let i = 1;
+  if (ext) {
+    if (!['ip', 'icmp', 'tcp', 'udp'].includes(t[1])) return '% Invalid protocol. Use ip, icmp, tcp or udp.';
+    e.proto = t[1]; i = 2;
+  }
+  const s = parseSpec(t, i); if (!s) return '% Invalid source address.';
+  e.src = s.spec; i = s.next;
+  if (ext) {
+    const d = parseSpec(t, i); if (!d) return '% Invalid destination address.';
+    e.dst = d.spec; i = d.next;
+    if (t[i] === 'eq') { const p = PORTS[t[i + 1]] ?? Number(t[i + 1]); if (!(p >= 0 && p <= 65535) || (e.proto !== 'tcp' && e.proto !== 'udp')) return '% Invalid port (eq works with tcp or udp).'; e.port = p; i += 2; }
+  }
+  if (i < t.length) return '% Invalid input detected at the end of the line.';
+  return e;
+}
+const aclShow = (dev) => {
+  if (!dev.cfg.acls.size) return '';
+  return [...dev.cfg.acls].map(([name, a]) => `${a.ext ? 'Extended' : 'Standard'} IP access list ${name}\n` + a.entries.map((e, k) => `    ${(k + 1) * 10} ${fmtAcl(e)}${e.hits ? ` (${e.hits} match${e.hits === 1 ? '' : 'es'})` : ''}`).join('\n')).join('\n');
+};
 
 const pad = (s, n) => String(s).padEnd(n);
 const STATUS = (lab, dev, i) => {
@@ -112,7 +155,7 @@ function routeText(dev) {
 
 function pingText(lab, dev, dst) {
   const res = ping(lab, dev, dst, 5);
-  const s = res.map((r) => ({ reply: '!', timeout: '.', unreach: 'U', ttl: 'T', noroute: '.' }[r.kind])).join('');
+  const s = res.map((r) => ({ reply: '!', timeout: '.', unreach: r.code === 13 ? 'U' : 'U', ttl: 'T', noroute: '.' }[r.kind])).join('');
   const ok = res.filter((r) => r.kind === 'reply');
   const pct = Math.round((ok.length / res.length) * 100);
   const ms = ok.map((r) => r.depth);
@@ -200,6 +243,29 @@ function table() {
   add(CF, 'ip dhcp excluded-address <a> <z>', (c, a) => { if (!validIp(a[0]) || (a[1] && !validIp(a[1]))) return '% Invalid input detected.'; c.dev.cfg.excluded.push([a[0], a[1] || a[0]]); return ''; }, rt);
   add(CF, 'exit', (c) => { c.st.mode = 'priv'; return ''; });
   add(CF, 'end', (c) => { c.st.mode = 'priv'; return ''; });
+  add(CF, 'access-list <n> <*>', (c, a) => {
+    const num = Number(a[0]);
+    if (!(num >= 1 && num <= 199) || (num > 99 && num < 100)) return '% Invalid ACL number (use 1-99 standard or 100-199 extended).';
+    const ext = num >= 100, e = parseAclEntry(a.slice(1), ext);
+    if (typeof e === 'string') return e;
+    let acl = c.dev.cfg.acls.get(a[0]); if (!acl) { acl = { ext, entries: [] }; c.dev.cfg.acls.set(a[0], acl); }
+    acl.entries.push(e); return '';
+  }, rt);
+  add(CF, 'no access-list <n>', (c, a) => { c.dev.cfg.acls.delete(a[0]); return ''; }, rt);
+  add(CF, 'ip access-list <kind> <name>', (c, a) => {
+    const k = a[0].toLowerCase(); if (!'extended'.startsWith(k) && !'standard'.startsWith(k)) return '% Use standard or extended.';
+    const ext = 'extended'.startsWith(k); let acl = c.dev.cfg.acls.get(a[1]);
+    if (!acl) { acl = { ext, entries: [] }; c.dev.cfg.acls.set(a[1], acl); }
+    c.st.acl = acl; c.st.mode = 'acl'; return '';
+  }, rt);
+  add(['acl'], 'permit <*>', (c, a) => { const e = parseAclEntry(['permit', ...a], c.st.acl.ext); if (typeof e === 'string') return e; c.st.acl.entries.push(e); return ''; });
+  add(['acl'], 'deny <*>', (c, a) => { const e = parseAclEntry(['deny', ...a], c.st.acl.ext); if (typeof e === 'string') return e; c.st.acl.entries.push(e); return ''; });
+  add(['acl'], 'exit', (c) => { c.st.mode = 'conf'; return ''; });
+  add(['acl'], 'end', (c) => { c.st.mode = 'priv'; return ''; });
+  add(IF, 'ip access-group <n> <dir>', (c, a) => { const d = a[1].toLowerCase(); if (d !== 'in' && d !== 'out') return '% Direction must be in or out.'; c.st.ifc[d === 'in' ? 'aclIn' : 'aclOut'] = a[0]; return c.dev.cfg.acls.has(a[0]) ? '' : `% Warning: access list ${a[0]} does not exist yet, so nothing is filtered.`; }, rt);
+  add(IF, 'no ip access-group <n> <dir>', (c, a) => { c.st.ifc[a[1].toLowerCase() === 'in' ? 'aclIn' : 'aclOut'] = ''; return ''; }, rt);
+  add(U, 'show access-lists', (c) => aclShow(c.dev) || '(no access lists configured)', rt);
+  add(P, 'clear access-list counters', (c) => { for (const a of c.dev.cfg.acls.values()) a.entries.forEach((e) => { e.hits = 0; }); return ''; }, rt);
   // interface mode
   add(IF, 'description <*>', (c, a) => { c.st.ifc.desc = a.join(' '); return ''; });
   add(IF, 'shutdown', (c) => { c.st.ifc.shutdown = true; return ''; });
@@ -253,7 +319,7 @@ export function createCli(lab, dev) {
   const promptName = () => dev.cfg.hostname;
   const prompt = () => {
     const h = promptName();
-    return { user: `${h}>`, priv: `${h}#`, conf: `${h}(config)#`, if: `${h}(config-${st.ifc && st.ifc.parent ? 'subif' : 'if'})#`, vlan: `${h}(config-vlan)#`, dhcp: `${h}(dhcp-config)#` }[st.mode];
+    return { user: `${h}>`, priv: `${h}#`, conf: `${h}(config)#`, if: `${h}(config-${st.ifc && st.ifc.parent ? 'subif' : 'if'})#`, acl: `${h}(config-${st.acl && st.acl.ext ? 'ext' : 'std'}-nacl)#`, vlan: `${h}(config-vlan)#`, dhcp: `${h}(dhcp-config)#` }[st.mode];
   };
   function exec(line) {
     const raw = line.trim();
@@ -276,7 +342,7 @@ export function createCli(lab, dev) {
     }
     };
     collect();
-    if (!cands.length && (mode === 'if' || mode === 'vlan' || mode === 'dhcp')) { mode = 'conf'; collect(); if (cands.length) st.mode = 'conf'; }
+    if (!cands.length && (mode === 'if' || mode === 'vlan' || mode === 'dhcp' || mode === 'acl')) { mode = 'conf'; collect(); if (cands.length) st.mode = 'conf'; }
     if (!cands.length) return mode === 'user' && /^(conf|write|copy|reload|erase|clear)/i.test(raw) ? '% Invalid input detected at \'^\' marker. (Type "enable" first.)' : "% Invalid input detected at '^' marker.";
     cands.sort((a, b) => b.exact - a.exact);
     if (cands.length > 1 && cands[0].exact === cands[1].exact && cands[0].cmd.toks.join(' ') !== cands[1].cmd.toks.join(' ')) return '% Ambiguous command: "' + raw + '"';
@@ -387,7 +453,7 @@ export function hostExec(lab, dev, line) {
       if (r.kind === 'reply') { ok++; ms.push(r.depth); L.push(`Reply from ${r.from}: bytes=32 time=${r.depth}ms TTL=${r.ttl}`); }
       else if (r.kind === 'timeout') L.push('Request timed out.');
       else if (r.kind === 'ttl') L.push(`Reply from ${r.from}: TTL expired in transit.`);
-      else if (r.kind === 'unreach') L.push(`Reply from ${r.from}: Destination ${r.code === 0 ? 'net' : 'host'} unreachable.`);
+      else if (r.kind === 'unreach') L.push(r.code === 13 ? `Reply from ${r.from}: Communication administratively prohibited.` : `Reply from ${r.from}: Destination ${r.code === 0 ? 'net' : 'host'} unreachable.`);
       else L.push('Destination host unreachable. (no route and no default gateway)');
     }
     L.push('', `Ping statistics for ${t.ip}:`, `    Packets: Sent = ${n}, Received = ${ok}, Lost = ${n - ok} (${Math.round(((n - ok) / n) * 100)}% loss)`);
