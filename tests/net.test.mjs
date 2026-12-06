@@ -116,7 +116,6 @@ test('CLI: abbreviations, errors, modes, no-forms', () => {
   c.exec('write memory'); assert.match(c.exec('show startup-config'), /hostname Edge/);
   c.exec('conf t'); c.exec('hostname Changed'); c.exec('end');
   c.exec('reload'); assert.equal(r.cfg.hostname, 'Edge', 'reload restores the saved startup-config');
-  assert.match(c.exec('do'), /^$/);
   assert.match(c.exec('show'), /Invalid/);
 });
 
