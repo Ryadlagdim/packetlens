@@ -14,7 +14,7 @@ No data leaves your device. There is no server and no tracking.
 - **Filters**: `tcp.port == 80 && ip.addr == 10.0.0.0/8`, `dns.qry.name contains "example"`, `tcp.flags.syn == 1`, `ip.ttl in {64 128}`, `!`, `||`, parentheses. Syntax errors and unknown fields are explained. "Use as filter" builds one from the selected field.
 - **Statistics**: protocol hierarchy, conversations, packets over time. Export shown packets as pcap.
 - **Build**: pick a preset or set every field of Ethernet, VLAN, IPv4/IPv6, TCP, UDP, ICMP, ARP, DNS, HTTP, DHCP and TLS, with live dissection beside the fields. Checksums are computed, and you can break them on purpose. Download as pcap or add to the open capture.
-- **Learn**: 6 animated lessons (TCP handshake, teardown, DNS, ARP, TLS 1.3 handshake, and more). Each step has a button that opens the matching real packet in the viewer.
+- **Learn**: 6 animated lessons (TCP handshake, teardown, DNS, TLS 1.3 handshake, ARP, DHCP). Each step has a button that opens the matching real packet in the viewer.
 - **Quiz**: 25 fixed questions plus questions generated from the packets in the open capture.
 
 ## Limits
@@ -34,7 +34,7 @@ No data leaves your device. There is no server and no tracking.
 npm install
 npm run build     # bundles src/app.js into docs/app.js
 npm test          # 21 unit tests, node:test
-npm run test:ui   # 15 browser checks with Puppeteer (needs Chrome, set CHROME_PATH if not at /usr/bin/google-chrome)
+npm run test:ui   # 15 browser checks with Puppeteer (needs Chrome, set CHROME if not at /usr/bin/google-chrome)
 ```
 
 The unit tests cover parsing (pcap, pcapng, bad and truncated files), dissection of every sample, build and dissect round trips, bad checksums, a fuzz run over random and truncated input, DNS compression loops, filters, lessons, quiz and a 20,000 packet scale run. The browser tests cover the whole UI on a desktop and a 390px phone viewport, including a check for horizontal overflow.
