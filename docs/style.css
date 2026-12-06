@@ -111,8 +111,8 @@ legend{font-weight:700;color:var(--mut);font-size:.82rem;padding:0 6px}
 .sim-canvas{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;touch-action:none}
 .sim-svg{width:100%;height:auto;display:block;max-height:46vh}
 .sim-hint{color:var(--acc);font-size:.88rem;min-height:1.2em}
-.dev{cursor:grab}.dev .dev-box{stroke:transparent;stroke-width:3}.dev.sel .dev-box{stroke:var(--fg)}.dev:focus-visible .dev-box{stroke:var(--acc)}
-.dev-glyph{fill:#fff;font:700 15px var(--mono);pointer-events:none}.dev-name{fill:var(--fg);font:600 13px system-ui,sans-serif;pointer-events:none}.dev-ip{fill:var(--mut);font:11px var(--mono);pointer-events:none}
+.dev{cursor:grab}.dev:focus-visible .dev-halo{stroke:var(--acc)}
+.dev-halo{fill:transparent;stroke:transparent;stroke-width:2}.dev.sel .dev-halo{fill:rgba(90,176,255,.12);stroke:var(--acc);stroke-dasharray:4 3}.dev:hover .dev-halo{fill:rgba(255,255,255,.05)}.rack-svg{width:100%;max-width:560px;height:auto;display:block}.rack-name{fill:#e8ecf4;font:600 12px var(--mono)}.rack-click{cursor:pointer}.rack-click:hover .rack-unit rect:first-child{stroke:var(--acc)}.rack-wrap{overflow:hidden}.cable-led{pointer-events:none}.dev-glyph{fill:#fff;font:700 15px var(--mono);pointer-events:none}.dev-name{fill:var(--fg);font:600 13px system-ui,sans-serif;pointer-events:none}.dev-ip{fill:var(--mut);font:11px var(--mono);pointer-events:none}
 .port-lbl{fill:var(--mut);font:10px var(--mono);pointer-events:none}.cable{cursor:pointer}
 .goals{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 14px}.goals ul{margin:6px 0 0;padding:0;list-style:none}.goals li{font-size:.9rem;padding:1px 0;color:var(--mut)}.goals li.done{color:var(--ok)}
 .sim-bottom{border:1px solid var(--line);border-radius:12px;background:var(--panel)}

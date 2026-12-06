@@ -224,7 +224,7 @@ await step('every lesson renders and every sample opens without errors', async (
 });
 
 const clickDevice = async (pg, name) => {
-  const h = await pg.evaluateHandle((n) => [...document.querySelectorAll('#view-sim .dev')].find((g) => g.querySelector('.dev-name').textContent === n).querySelector('.dev-box'), name);
+  const h = await pg.evaluateHandle((n) => [...document.querySelectorAll('#view-sim .dev')].find((g) => g.querySelector('.dev-name').textContent === n).querySelector('.icon'), name);
   await h.asElement().click();
   await sleep(60);
   const t = await pg.$('#sub-terminal'); if (t) { await t.click(); await sleep(60); }
@@ -323,6 +323,13 @@ await step('simulator: VLAN lab can be solved from the terminal and the router t
   await term(p, 'ping 10.0.20.2');
   assert.match(await txt(p, '#goal-count'), /4 of 4 goals met/);
   await p.screenshot({ path: shots + 'desktop-sim-vlan.png' });
+  await p.click('#add-ap'); await p.click('#add-server'); await p.click('#add-pc'); await sleep(200);
+  assert.equal(await count(p, '#view-sim .dev svg.icon, #view-sim .dev g.icon'), (await count(p, '#view-sim .dev')), 'every device draws an icon');
+  assert.ok((await count(p, '#view-sim .cable-led')) >= 2, 'cable ends have LEDs');
+  await p.screenshot({ path: shots + 'desktop-sim-icons.png' });
+  await p.evaluate(() => [...document.querySelectorAll('#view-sim button')].find((b) => b.textContent === 'Rack').click()); await sleep(200);
+  assert.ok((await count(p, '#view-sim .rack-unit')) >= 2, 'rack view shows units');
+  await (await p.$('#view-sim .rack-wrap')).screenshot({ path: shots + 'desktop-sim-rack.png' });
 });
 assert.deepEqual(errs.filter((e) => !/favicon/.test(e)), []);
 

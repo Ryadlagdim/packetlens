@@ -3,11 +3,10 @@ import { Lab, TYPES, isL2, ifaceUp } from './net.js';
 import { createCli, hostExec, genRunning, importConfig, exportLab, importLab, SHORT, reloadDevice } from './cli.js';
 import { PRESETS, buildPreset, goalStatus, cliFor } from './labs.js';
 import { dissect } from './dissect.js';
+import { deviceIcon, iconDefs, LED, rackUnit } from './icons.js';
 
 const W = 900, H = 520, KEY = 'packetlens-lab-v1';
 const COLORS = { ARP: '#f2b84b', ICMP: '#ff82aa', DHCP: '#46c8c8', DNS: '#5ab0ff', TCP: '#4cc38a', UDP: '#5ab0ff' };
-const GLYPH = { pc: 'PC', server: 'SRV', switch: 'SW', router: 'RTR', ap: 'AP' };
-const FILL = { pc: '#2f7fd6', server: '#7a5af0', switch: '#1f9d6b', router: '#d9822b', ap: '#c24d86' };
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createSim(app) {
@@ -29,7 +28,7 @@ export function createSim(app) {
   // ---- elements ----
   const svgEl = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'sim-svg', role: 'img', 'aria-label': 'Network diagram. Drag devices to move them.' });
   const cableLayer = svg('g'), devLayer = svg('g'), animLayer = svg('g', { 'pointer-events': 'none' });
-  svgEl.append(cableLayer, devLayer, animLayer);
+  svgEl.append(iconDefs('ic'), cableLayer, devLayer, animLayer);
   const hint = h('div', { class: 'sim-hint' });
   const goalsEl = h('div', { class: 'goals' });
   const bottom = h('div', { class: 'sim-bottom' });
@@ -71,17 +70,18 @@ export function createSim(app) {
       const wireless = ai.wireless || bi.wireless;
       const col = up ? 'var(--ok)' : 'var(--warn)';
       const g = svg('g', { class: 'cable', 'data-cable': c.id });
-      g.append(svg('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, stroke: 'transparent', 'stroke-width': 16 }), svg('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, stroke: col, 'stroke-width': 2.5, 'stroke-dasharray': wireless ? '6 5' : '', class: 'cable-line' }));
-      const lbl = (D, I, other) => { const dx = other.x - D.x, dy = other.y - D.y, l = Math.hypot(dx, dy) || 1; const t = Math.min(70, l * 0.3); return svg('text', { x: D.x + (dx / l) * t, y: D.y + (dy / l) * t - 3, class: 'port-lbl', 'text-anchor': 'middle' }, SHORT(I.name)); };
-      g.append(lbl(A, ai, B), lbl(B, bi, A));
+      g.append(svg('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, stroke: 'transparent', 'stroke-width': 16 }), wireless ? '' : svg('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, stroke: '#0c1016', 'stroke-width': 5.5, 'stroke-linecap': 'round', opacity: 0.55 }), svg('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, stroke: col, 'stroke-width': 2.5, 'stroke-dasharray': wireless ? '6 5' : '', class: 'cable-line' }));
+      const lbl = (D, I, other) => { const dx = other.x - D.x, dy = other.y - D.y, l = Math.hypot(dx, dy) || 1; const t = Math.min(88, l * 0.34); return svg('text', { x: D.x + (dx / l) * t, y: D.y + (dy / l) * t - 3, class: 'port-lbl', 'text-anchor': 'middle' }, SHORT(I.name)); };
+      const led = (D, I, other) => { const dx = other.x - D.x, dy = other.y - D.y, l = Math.hypot(dx, dy) || 1; const t = Math.min(66, l * 0.3); return svg('circle', { cx: D.x + (dx / l) * t, cy: D.y + (dy / l) * t, r: 4.5, fill: I.shutdown || (D === A ? bi : ai).shutdown ? LED.down : LED.up, stroke: '#0c1016', 'stroke-width': 1.5, class: 'cable-led' }); };
+      g.append(lbl(A, ai, B), lbl(B, bi, A), led(A, ai, B), led(B, bi, A));
       g.addEventListener('click', (e) => { if (st.tool === 'delete') { e.stopPropagation(); lab.disconnect(c.id); changed(); } });
       cableLayer.append(g);
     }
     for (const d of lab.devices.values()) {
       const g = svg('g', { class: 'dev' + (st.sel === d.id ? ' sel' : ''), 'data-id': d.id, transform: `translate(${d.x},${d.y})`, tabindex: '0', role: 'button', 'aria-label': `${d.name}, ${TYPES[d.type]}. Press Enter to open.` });
-      g.append(svg('rect', { x: -38, y: -26, width: 76, height: 52, rx: 10, fill: FILL[d.type], class: 'dev-box' }), svg('text', { y: 6, 'text-anchor': 'middle', class: 'dev-glyph' }, GLYPH[d.type]));
-      g.append(svg('text', { y: 44, 'text-anchor': 'middle', class: 'dev-name' }, d.name));
-      const s = devStatus(d); if (s) g.append(svg('text', { y: 59, 'text-anchor': 'middle', class: 'dev-ip' }, s));
+      g.append(svg('rect', { x: -62, y: -42, width: 124, height: 90, rx: 14, class: 'dev-halo' }), svg('g', { transform: 'scale(1.25)' }, deviceIcon(d.type, lab, d, 'ic')));
+      g.append(svg('text', { y: 64, 'text-anchor': 'middle', class: 'dev-name' }, d.name));
+      const s = devStatus(d); if (s) g.append(svg('text', { y: 79, 'text-anchor': 'middle', class: 'dev-ip' }, s));
       g.addEventListener('pointerdown', (e) => onDown(e, d));
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickDev(d); } });
       devLayer.append(g);
@@ -93,7 +93,7 @@ export function createSim(app) {
     e.preventDefault();
     const p = svgPoint(e);
     drag = { d, dx: d.x - p.x, dy: d.y - p.y, moved: false };
-    const move = (ev) => { const q = svgPoint(ev); const nx = Math.max(45, Math.min(W - 45, q.x + drag.dx)), ny = Math.max(35, Math.min(H - 60, q.y + drag.dy)); if (Math.abs(nx - d.x) + Math.abs(ny - d.y) > 2) drag.moved = true; d.x = nx; d.y = ny; renderCanvas(); };
+    const move = (ev) => { const q = svgPoint(ev); const nx = Math.max(60, Math.min(W - 60, q.x + drag.dx)), ny = Math.max(45, Math.min(H - 85, q.y + drag.dy)); if (Math.abs(nx - d.x) + Math.abs(ny - d.y) > 2) drag.moved = true; d.x = nx; d.y = ny; renderCanvas(); };
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); const moved = drag && drag.moved; drag = null; if (moved) save(); else clickDev(d); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   }
@@ -114,8 +114,10 @@ export function createSim(app) {
     st.sel = d.id; st.bottom = 'device'; renderAll();
   }
   function addDevice(type) {
-    const n = st.lab.devices.size;
-    const d = st.lab.addDevice(type, undefined, 120 + (n % 6) * 130, 90 + Math.floor(n / 6) * 120 + (n % 2) * 40);
+    const taken = [...st.lab.devices.values()];
+    let x = 120, y = 90;
+    search: for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { x = 110 + c * 130; y = 80 + r * 115; if (!taken.some((d) => Math.abs(d.x - x) < 100 && Math.abs(d.y - y) < 95)) break search; }
+    const d = st.lab.addDevice(type, undefined, x, y);
     st.sel = d.id; st.bottom = 'device'; changed();
   }
   function changed() { renderAll(); save(); }
@@ -171,10 +173,11 @@ export function createSim(app) {
   let termOut = null, storageBox = null;
   function renderBottom() {
     bottom.textContent = '';
-    bottom.append(tabsBar([['device', 'Device'], ['cables', 'Cables'], ['frames', 'Frames'], ['guide', 'Guide']], st.bottom, (id) => { st.bottom = id; renderBottom(); }));
+    bottom.append(tabsBar([['device', 'Device'], ['rack', 'Rack'], ['cables', 'Cables'], ['frames', 'Frames'], ['guide', 'Guide']], st.bottom, (id) => { st.bottom = id; renderBottom(); }));
     const body = h('div', { class: 'sim-panel' });
     bottom.append(body);
     if (st.bottom === 'device') renderDevice(body);
+    if (st.bottom === 'rack') renderRack(body);
     if (st.bottom === 'cables') renderCables(body);
     if (st.bottom === 'frames') renderFramesPanel(body);
     if (st.bottom === 'guide') renderGuide(body);
@@ -246,6 +249,24 @@ export function createSim(app) {
         } }),
         h('button', { class: 'btn small', id: 'set-dhcp', text: 'Get address by DHCP', onclick: () => { const seq = st.lab.evSeq; const out = hostExec(st.lab, d, 'ipconfig /renew'); animate(seq); toast(/\(none\)|No DHCP|not ack|Media/.test(out) ? out.split('\n').pop() : 'DHCP lease received'); changed(); renderBottom(); } })));
     }
+  }
+  function renderRack(body) {
+    const lab = st.lab, devs = [...lab.devices.values()].filter((d) => ['router', 'switch', 'server'].includes(d.type));
+    body.append(h('p', { class: 'note', text: 'Rack view: routers, switches and servers as rack-mounted front panels. LEDs show link state: green up, amber shut down, dark not cabled. Click a unit to open it.' }));
+    if (!devs.length) { body.append(h('p', { class: 'note', text: 'Add a router, switch or server to see it here.' })); return; }
+    const w = 380, total = devs.reduce((a, d) => a + (d.type === 'switch' ? 1 : 2), 0) + 1;
+    const el = svg('svg', { viewBox: `0 0 ${w + 40} ${total * 28 + 24}`, class: 'rack-svg', role: 'img', 'aria-label': 'Rack view' });
+    el.append(svg('rect', { x: 0, y: 0, width: w + 40, height: total * 28 + 24, rx: 6, fill: '#161b24', stroke: '#394152' }));
+    let y = 12;
+    for (const d of devs) {
+      const r = rackUnit(d.type, lab, d, w, y);
+      const wrap = svg('g', { transform: 'translate(20,0)', class: 'rack-click', tabindex: '0', role: 'button', 'aria-label': `Open ${d.name}` });
+      wrap.append(r.g);
+      const open = () => { st.sel = d.id; st.bottom = 'device'; renderAll(); };
+      wrap.addEventListener('click', open); wrap.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+      el.append(wrap); y += r.units * 28;
+    }
+    body.append(h('div', { class: 'rack-wrap' }, el));
   }
   function renderCables(body) {
     const lab = st.lab, devs = [...lab.devices.values()];
