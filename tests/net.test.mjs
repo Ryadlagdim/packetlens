@@ -180,7 +180,7 @@ test('ACLs: extended deny on an interface blocks ping, permits the rest, counts 
   assert.match(cfg, /ip access-group BLOCK in/);
   importConfig(lab, r, cfg);
   assert.equal(genRunning(r), cfg);
-  run(r, 'conf t\nno ip access-group BLOCK in\nend');
+  run(r, 'conf t\ninterface gi0/0.10\n no ip access-group BLOCK in\nend');
   assert.equal(ping(lab, a, '10.0.20.2', 1)[0].kind, 'reply');
 });
 
