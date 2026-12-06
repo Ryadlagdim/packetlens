@@ -81,16 +81,23 @@ export function makeViewer({ onUseFilter } = {}) {
       hexEl.append(h('div', { class: 'hrow' }, h('span', { class: 'off', text: o.toString(16).padStart(4, '0') }), hx, as));
     }
   }
-  function deepestAt(nodes, i) {
-    let best = null;
+  function inner(nodes, i) {
     for (const n of nodes) {
-      if (n.n > 0 && i >= n.o && i < n.o + n.n) {
-        const inner = n.c ? deepestAt(n.c, i) : null;
-        best = inner || n;
-        if (!n.proto || n.proto !== 'frame') break;
-      }
+      if (n.n > 0 && i >= n.o && i < n.o + n.n) return (n.c && inner(n.c, i)) || n;
     }
-    return best;
+    return null;
+  }
+  // Layers span to the end of the frame, so look from the last layer back to the first.
+  function deepestAt(nodes, i) {
+    let fallback = null;
+    for (let k = nodes.length - 1; k >= 0; k--) {
+      const n = nodes[k];
+      if (!(n.n > 0 && i >= n.o && i < n.o + n.n)) continue;
+      const hit = n.c ? inner(n.c, i) : null;
+      if (hit) return hit;
+      fallback = fallback || n;
+    }
+    return fallback;
   }
   hexEl.addEventListener('click', (e) => {
     const t = e.target.closest('[data-i]');

@@ -73,7 +73,7 @@ legend{font-weight:700;color:var(--mut);font-size:.82rem;padding:0 6px}
 .lesson-btn.on{border-color:var(--acc);background:var(--panel2)}.lesson-btn .ic{font-size:1.2rem}
 .lesson{display:flex;flex-direction:column;gap:10px;min-width:0}.intro{color:var(--mut)}
 .stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;overflow-x:auto}
-.seq{width:100%;min-width:520px;height:auto;display:block}
+.seq{width:100%;min-width:0;height:auto;display:block}
 .life{stroke:var(--line);stroke-width:2;stroke-dasharray:5 5}.actor{fill:var(--fg);font-weight:700;font-size:13px}
 .arrow{stroke:var(--mut);stroke-width:2}.cur .arrow{stroke:var(--acc);stroke-width:3}.arrowhead{fill:var(--mut)}.cur .arrowhead{fill:var(--acc)}
 .mlabel{fill:var(--fg);font-size:12px;font-family:var(--mono)}.cur .mlabel{fill:var(--acc);font-weight:700}.dot{fill:var(--warn)}
@@ -102,6 +102,7 @@ legend{font-weight:700;color:var(--mut);font-size:.82rem;padding:0 6px}
  .viewer{grid-template-columns:1fr}.build-grid,.learn-grid{grid-template-columns:1fr}
  .lesson-list{flex-direction:row;overflow-x:auto}.lesson-btn{white-space:nowrap}
  .plist{height:30vh}.tree,.hex{height:30vh}.plist td.info{max-width:50vw}
- .top{gap:6px}.tag{display:none}.view{padding:10px}
+ .top{gap:6px}.tabs{order:3;flex:1 0 100%}.tag{display:none}.view{padding:10px}
 }
+@media (max-width:600px){.seq .mlabel,.seq .actor{font-size:17px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
