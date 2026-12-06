@@ -1,6 +1,6 @@
 # PacketLens
 
-An interactive packet viewer and protocol learner that runs entirely in your browser. Open a pcap or pcapng file, click through the layers of any packet, see exactly which bytes each field uses, filter with a Wireshark-style language, build your own packets, watch animated protocol lessons and take a quiz.
+An interactive packet viewer, protocol learner and network simulator that runs entirely in your browser. Open a pcap or pcapng file, click through the layers of any packet, see exactly which bytes each field uses, filter with a Wireshark-style language, build your own packets, watch animated protocol lessons, take a quiz, and build a virtual network of switches, routers, PCs and servers that you configure from an IOS-like command line.
 
 Live: https://ryadlagdim.github.io/packetlens/
 
@@ -16,6 +16,19 @@ No data leaves your device. There is no server and no tracking.
 - **Build**: pick a preset or set every field of Ethernet, VLAN, IPv4/IPv6, TCP, UDP, ICMP, ARP, DNS, HTTP, DHCP and TLS, with live dissection beside the fields. Checksums are computed, and you can break them on purpose. Download as pcap or add to the open capture.
 - **Learn**: 6 animated lessons (TCP handshake, teardown, DNS, TLS 1.3 handshake, ARP, DHCP). Each step has a button that opens the matching real packet in the viewer.
 - **Quiz**: 25 fixed questions plus questions generated from the packets in the open capture.
+
+## Simulator (virtual lab)
+
+Place PCs, servers, switches, routers and Wi-Fi access points on a canvas, connect them with cables, click a device to open its terminal, stored configuration and ports. Packets are animated along the cables, and every frame is a real Ethernet frame that you can open in the Analyze tab with the full dissector and hex view.
+
+- **Switch**: MAC learning, flooding of broadcast and unknown unicast, VLANs (access ports, 802.1Q trunks with allowed list and native VLAN). A port in a VLAN that does not exist on the switch is blocked, as on real switches.
+- **Router**: interfaces (shut down by default, like real routers), connected and static routes, ARP, TTL handling, ICMP time exceeded and destination unreachable, sub-interfaces with `encapsulation dot1q` (router on a stick), DHCP server pools with excluded addresses.
+- **PC and server**: `ipconfig`, `ipconfig /renew` (DHCP), `ping`, `tracert`, `arp -a`, `nslookup`, static addressing. A server answers DNS (`dns add name ip`).
+- **Command line** (IOS-like, abbreviations work): `enable`, `configure terminal`, `hostname`, `interface`, `ip address`, `shutdown` / `no shutdown`, `vlan`, `switchport mode|access vlan|trunk allowed vlan|trunk native vlan`, `encapsulation dot1q`, `ip route`, `ip dhcp pool`, `ip dhcp excluded-address`, `write memory`, `reload`, `erase startup-config`, `ping`, `traceroute`, and `show running-config`, `show startup-config`, `show ip interface brief`, `show interfaces status`, `show vlan brief`, `show mac address-table`, `show ip route`, `show ip arp`, `show ip dhcp binding`. Type `?` for the commands in the current mode.
+- **Storage**: running-config versus startup-config (unsaved changes are lost on a power cycle), MAC table, ARP table, routing table, DHCP bindings. Configurations can be pasted in, applied, and downloaded as text. Exported configs re-import to an identical result (tested).
+- **Labs**: 5 example labs with goals that are checked live (switch basics, router, VLANs with router on a stick, DHCP and DNS, a troubleshooting lab with two faults). The labs are saved in your browser automatically, and can be saved to and opened from a file.
+
+**What the simulator is not.** It is a behaviour simulation of a subset, not device firmware or a virtual machine running real IOS. Syntax and output imitate Cisco IOS but are not identical, and many commands, defaults and edge cases are missing. Timing is simulated (one millisecond per cable crossed, no queues or loss). Not simulated: spanning tree (a switching loop is cut off after a fixed number of frames instead of being blocked), routing protocols (OSPF, RIP, EIGRP), NAT, ACLs, IPv6 routing, real Wi-Fi radio and security (an access point is modelled as a bridge), VTP, port security, QoS. A config that works here has passed a small, simplified model. Always verify it on real hardware or a real emulator before using it in production.
 
 ## Limits
 
@@ -33,11 +46,11 @@ No data leaves your device. There is no server and no tracking.
 ```
 npm install
 npm run build     # bundles src/app.js into docs/app.js
-npm test          # 21 unit tests, node:test
-npm run test:ui   # 15 browser checks with Puppeteer (needs Chrome, set CHROME if not at /usr/bin/google-chrome)
+npm test          # 37 unit tests, node:test
+npm run test:ui   # 20 browser checks with Puppeteer (needs Chrome, set CHROME if not at /usr/bin/google-chrome)
 ```
 
-The unit tests cover parsing (pcap, pcapng, bad and truncated files), dissection of every sample, build and dissect round trips, bad checksums, a fuzz run over random and truncated input, DNS compression loops, filters, lessons, quiz and a 20,000 packet scale run. The browser tests cover the whole UI on a desktop and a 390px phone viewport, including a check for horizontal overflow.
+The unit tests cover parsing (pcap, pcapng, bad and truncated files), dissection of every sample, build and dissect round trips, bad checksums, a fuzz run over random and truncated input, DNS compression loops, filters, lessons, quiz and a 20,000 packet scale run. The simulator tests cover MAC learning and flooding, VLAN isolation, router on a stick with tagged frames, static routing across two routers, TTL and unreachable replies, DHCP and DNS, CLI modes and abbreviations, config round trips, save and load, switching-loop protection, and that every simulated frame dissects without errors. Every example lab is solved by a scripted solution in a test. The browser tests cover the whole UI on a desktop and a 390px phone viewport, including a check for horizontal overflow.
 
 `docs/` holds the built site, served by GitHub Pages. There are no runtime dependencies.
 

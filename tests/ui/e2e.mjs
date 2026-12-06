@@ -222,6 +222,108 @@ await step('every lesson renders and every sample opens without errors', async (
     assert.equal(await count(p, '.plist tbody tr'), smp.packets.length, smp.id);
   }
 });
+
+const clickDevice = async (pg, name) => {
+  const h = await pg.evaluateHandle((n) => [...document.querySelectorAll('#view-sim .dev')].find((g) => g.querySelector('.dev-name').textContent === n).querySelector('.dev-box'), name);
+  await h.asElement().click();
+  await sleep(60);
+  const t = await pg.$('#sub-terminal'); if (t) { await t.click(); await sleep(60); }
+};
+const term = async (pg, line) => { await pg.type('#term-in', line); await pg.keyboard.press('Enter'); await sleep(150); };
+const termText = (pg) => pg.$eval('#term-out', (e) => e.textContent);
+await step('simulator: ping from a PC terminal, goals update, switch learns MACs', async () => {
+  await p.evaluate(() => localStorage.clear());
+  await p.goto(url + '#sim'); await sleep(300);
+  await p.reload(); await sleep(300);
+  assert.equal(await count(p, '#view-sim .dev'), 4);
+  assert.match(await txt(p, '#goal-count'), /0 of 3/);
+  await clickDevice(p, 'PC1');
+  await term(p, 'ping 192.168.0.2');
+  assert.match(await termText(p), /Packets: Sent = 4, Received = 4, Lost = 0/);
+  await term(p, 'ipconfig');
+  assert.match(await termText(p), /IPv4 Address[ .]*: 192\.168\.0\.1/);
+  await clickDevice(p, 'PC2'); await term(p, 'ping 192.168.0.3');
+  await clickDevice(p, 'PC3'); await term(p, 'ping 192.168.0.1');
+  assert.match(await txt(p, '#goal-count'), /3 of 3 goals met\. Lab complete/);
+  await p.screenshot({ path: shots + 'desktop-sim.png' });
+});
+await step('simulator: switch CLI, abbreviations and mode prompts', async () => {
+  await clickDevice(p, 'SW1');
+  await term(p, 'conf t');
+  assert.match(await termText(p), /Invalid input/);
+  await term(p, 'en');
+  assert.equal(await txt(p, '#term-prompt'), 'SW1#');
+  await term(p, 'sh mac address-table');
+  assert.match(await termText(p), /Total Mac Addresses for this criterion: 3/);
+  await term(p, 'conf t'); await term(p, 'vlan 10');
+  assert.equal(await txt(p, '#term-prompt'), 'SW1(config-vlan)#');
+  await p.keyboard.press('ArrowUp'); assert.equal(await p.$eval('#term-in', (e) => e.value), 'vlan 10');
+  await p.$eval('#term-in', (e) => { e.value = ''; });
+  await term(p, 'end');
+});
+await step('simulator: storage view, config import, power cycle keeps only saved config', async () => {
+  await p.click('#sub-storage'); await sleep(100);
+  assert.match(await txt(p, '#st-running'), /hostname SW1/);
+  assert.match(await txt(p, '#st-startup'), /not present/);
+  assert.match(await txt(p, '#st-mac'), /Fa0\/1/);
+  await p.type('#cfg-import', 'hostname Core\nvlan 30\n name LAB');
+  await p.click('#cfg-apply'); await sleep(150);
+  assert.match(await txt(p, '#st-running'), /hostname Core[\s\S]*vlan 30/);
+  await p.click('#power-cycle'); await sleep(150);
+  assert.match(await txt(p, '#st-running'), /hostname SW1/, 'unsaved changes are lost');
+  assert.doesNotMatch(await txt(p, '#st-running'), /vlan 30/);
+});
+await step('simulator: frames tab and open the real frames in Analyze', async () => {
+  await p.click('#sub-frames'); await sleep(100);
+  assert.match(await txt(p, '#frame-count'), /\d+ frames/);
+  assert.ok((await count(p, '#view-sim .frames tbody tr')) > 8);
+  await p.click('#open-frames'); await sleep(400);
+  assert.ok(await p.$eval('#view-analyze', (e) => !e.hidden));
+  assert.match(await txt(p, '.cap-title'), /Simulator capture/);
+  const protos = await p.$$eval('.plist tbody tr', (r) => [...new Set(r.map((x) => x.children[4].textContent))]);
+  assert.ok(protos.includes('ARP') && protos.includes('ICMP'), protos.join());
+  assert.equal(await count(p, '.plist tr.bad'), 0);
+});
+await step('simulator: cables form, device add, delete tool, drag, persistence', async () => {
+  await p.click('#tab-sim'); await sleep(100);
+  await p.click('#add-pc'); await sleep(100);
+  assert.equal(await count(p, '#view-sim .dev'), 5);
+  await p.click('#sub-cables'); await sleep(100);
+  const names = await p.$$eval('#cab-b option', (o) => o.map((x) => x.textContent));
+  assert.ok(names.includes('PC4'), names.join());
+  await p.select('#cab-a', await p.$eval('#cab-a option:nth-child(4)', (o) => o.value));
+  await p.select('#cab-b', await p.$eval('#cab-b option:nth-child(5)', (o) => o.value));
+  await sleep(100);
+  await p.click('#cab-go'); await sleep(150);
+  assert.equal(await count(p, '#view-sim .cable'), 4);
+  // drag PC4
+  const box = await (await p.evaluateHandle(() => [...document.querySelectorAll('#view-sim .dev')].find((g) => g.querySelector('.dev-name').textContent === 'PC4').querySelector('.dev-box'))).asElement().boundingBox();
+  const before = await p.$$eval('#view-sim .dev', (g) => g.map((x) => x.getAttribute('transform')).join());
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + 120, box.y + 90, { steps: 4 }); await p.mouse.up();
+  assert.notEqual(await p.$$eval('#view-sim .dev', (g) => g.map((x) => x.getAttribute('transform')).join()), before);
+  // delete tool
+  await p.click('#tool-delete'); await clickDevice(p, 'PC4'); await p.click('#tool-delete'); await sleep(100);
+  assert.equal(await count(p, '#view-sim .dev'), 4);
+  assert.equal(await count(p, '#view-sim .cable'), 3);
+  await sleep(500);
+  const p2 = await fresh(); await p2.goto(url + '#sim'); await sleep(300);
+  assert.equal(await count(p2, '#view-sim .dev'), 4, 'the lab is restored from browser storage');
+  await p2.close();
+});
+await step('simulator: VLAN lab can be solved from the terminal and the router tags frames', async () => {
+  await p.select('#sim-preset', 'vlan'); await sleep(200);
+  assert.match(await txt(p, '#goal-count'), /0 of 4/);
+  await clickDevice(p, 'SW1');
+  for (const l of ['enable', 'conf t', 'vlan 10', 'vlan 20', 'interface fa0/1', 'switchport access vlan 10', 'interface fa0/2', 'switchport access vlan 20', 'interface gi0/1', 'switchport mode trunk', 'end', 'write memory']) await term(p, l);
+  await clickDevice(p, 'R1');
+  for (const l of ['enable', 'conf t', 'interface gi0/0', 'no shutdown', 'interface gi0/0.10', 'encapsulation dot1q 10', 'ip address 10.0.10.1 255.255.255.0', 'interface gi0/0.20', 'encapsulation dot1q 20', 'ip address 10.0.20.1 255.255.255.0', 'end', 'write memory', 'show ip interface brief']) await term(p, l);
+  assert.match(await termText(p), /GigabitEthernet0\/0\.10 +10\.0\.10\.1 +YES manual up +up/);
+  await clickDevice(p, 'PC-Sales'); await term(p, 'tracert 10.0.20.2');
+  assert.match(await termText(p), /Trace complete/);
+  await term(p, 'ping 10.0.20.2');
+  assert.match(await txt(p, '#goal-count'), /4 of 4 goals met/);
+  await p.screenshot({ path: shots + 'desktop-sim-vlan.png' });
+});
 assert.deepEqual(errs.filter((e) => !/favicon/.test(e)), []);
 
 // Phone layout
@@ -235,6 +337,7 @@ await step('phone: no horizontal page overflow on any tab', async () => {
   await m.click('[data-sample="tls13"]'); await sleep(300);
   await overflow('analyze'); await m.screenshot({ path: shots + 'phone-analyze.png', fullPage: true });
   await m.click('#tab-build'); await sleep(200); await overflow('build'); await m.screenshot({ path: shots + 'phone-build.png', fullPage: true });
+  await m.click('#tab-sim'); await sleep(300); await overflow('sim'); await m.screenshot({ path: shots + 'phone-sim.png', fullPage: true });
   await m.click('#tab-learn'); await m.click('#next'); await m.click('#next'); await overflow('learn'); await m.screenshot({ path: shots + 'phone-learn.png', fullPage: true });
   await m.click('#tab-quiz'); await overflow('quiz');
   await m.click('#help-btn'); await sleep(200); await m.screenshot({ path: shots + 'phone-help.png' });

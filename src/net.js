@@ -35,14 +35,14 @@ const parseIp = (b, o) => {
 
 export class Lab {
   constructor() {
-    this.devices = new Map(); this.cables = []; this.events = []; this.queue = []; this.curDepth = 0; this.n = 0; this.macCounter = 1; this.idCounter = 1; this.ipId = 1; this.dropped = 0;
+    this.devices = new Map(); this.cables = []; this.events = []; this.queue = []; this.curDepth = 0; this.n = 0; this.macCounter = 1; this.idCounter = 1; this.ipId = 1; this.dropped = 0; this.evSeq = 0;
   }
   nextMac() { const n = this.macCounter++; return `00:50:56:${((n >> 16) & 255).toString(16).padStart(2, '0')}:${((n >> 8) & 255).toString(16).padStart(2, '0')}:${(n & 255).toString(16).padStart(2, '0')}`; }
   addDevice(type, name, x = 100, y = 100, id) {
     id = id || `${type}${this.idCounter++}`;
     const count = [...this.devices.values()].filter((d) => d.type === type).length + 1;
     const base = { pc: 'PC', server: 'Server', switch: 'Switch', router: 'Router', ap: 'AP' }[type];
-    const dev = { id, type, name: name || `${base}${count}`, x, y, ifs: [], arp: new Map(), pending: new Map(), mac: new Map(), leases: new Map(), waits: new Map(), startup: null, cfg: null, console: [] };
+    const dev = { id, type, name: name || `${base}${count}`, x, y, reached: new Set(), looked: new Set(), ifs: [], arp: new Map(), pending: new Map(), mac: new Map(), leases: new Map(), waits: new Map(), startup: null, cfg: null, console: [] };
     const mkIf = (n, extra = {}) => ({ name: n, mac: this.nextMac(), shutdown: false, ...extra });
     if (type === 'pc' || type === 'server') dev.ifs = [mkIf('FastEthernet0', { ip: '', mask: '' })];
     if (type === 'router') dev.ifs = [0, 1, 2].map((i) => mkIf(`GigabitEthernet0/${i}`, { shutdown: true, ip: '', mask: '' }));
@@ -79,7 +79,7 @@ export class Lab {
   transmit(dev, ifname, bytes) {
     if (!this.linkUp(dev, ifname)) return false;
     const p = this.peer(dev.id, ifname);
-    const evt = { n: this.events.length, depth: this.curDepth + 1, cable: p.cable.id, from: { dev: dev.id, if: ifname }, to: { dev: p.dev.id, if: p.ifname }, bytes };
+    const evt = { n: this.events.length, seq: this.evSeq++, depth: this.curDepth + 1, cable: p.cable.id, from: { dev: dev.id, if: ifname }, to: { dev: p.dev.id, if: p.ifname }, bytes };
     this.events.push(evt);
     if (this.events.length > 6000) { this.events.shift(); this.dropped++; }
     this.queue.push(evt);
@@ -383,6 +383,7 @@ export function nslookup(lab, dev, name) {
   const res = dev.waits.get('dns').res; dev.waits.delete('dns');
   if (!res) return { err: `DNS request timed out (server ${server}).` };
   if (res.kind === 'nx') return { err: `Non-existent domain: ${name}`, server };
+  dev.looked.add(name.toLowerCase());
   return { ok: true, ip: res.ip, server };
 }
 
@@ -395,6 +396,7 @@ export function pingOnce(lab, dev, dst, { ttl = 64, seq = 1 } = {}) {
   if (r.err) { dev.waits.delete('icmp'); return { kind: 'noroute' }; }
   lab.run(); flushPending(dev);
   dev.waits.delete('icmp');
+  if (w.res && w.res.kind === 'reply') dev.reached.add(dst);
   return w.res || { kind: 'timeout' };
 }
 export function ping(lab, dev, dst, count = 4) {
@@ -406,7 +408,7 @@ export function traceroute(lab, dev, dst, maxHops = 12) {
   const hops = [];
   for (let ttl = 1; ttl <= maxHops; ttl++) {
     const r = pingOnce(lab, dev, dst, { ttl, seq: ttl });
-    hops.push({ ttl, ...r });
+    hops.push({ ...r, hop: ttl });
     if (r.kind === 'reply' || r.kind === 'unreach' || r.kind === 'noroute') break;
   }
   return hops;

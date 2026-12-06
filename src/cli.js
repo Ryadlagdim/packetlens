@@ -121,7 +121,7 @@ function pingText(lab, dev, dst) {
 function traceText(lab, dev, dst) {
   const hops = traceroute(lab, dev, dst);
   const L = ['Type escape sequence to abort.', `Tracing the route to ${dst}`, ''];
-  for (const h of hops) L.push(`  ${h.ttl}  ${h.from || '*'}  ${h.depth ? h.depth + ' msec' : ''}`.trimEnd());
+  for (const h of hops) L.push(`  ${h.hop}  ${h.from || '*'}  ${h.depth ? h.depth + ' msec' : ''}`.trimEnd());
   return L.join('\n');
 }
 
@@ -400,7 +400,7 @@ export function hostExec(lab, dev, line) {
     if (t.err) return t.err;
     const hops = traceroute(lab, dev, t.ip);
     const L = [`Tracing route to ${toks[1]}${t.name ? ` [${t.ip}]` : ''} over a maximum of 12 hops:`, ''];
-    for (const h of hops) L.push(h.kind === 'timeout' || h.kind === 'noroute' ? `${pad(h.ttl, 4)}*        Request timed out.` : `${pad(h.ttl, 4)}${pad(h.depth + ' ms', 9)}${h.from}${h.kind === 'unreach' ? '  (destination unreachable)' : ''}`);
+    for (const h of hops) L.push(h.kind === 'timeout' || h.kind === 'noroute' ? `${pad(h.hop, 4)}*        Request timed out.` : `${pad(h.hop, 4)}${pad(h.depth + ' ms', 9)}${h.from}${h.kind === 'unreach' ? '  (destination unreachable)' : ''}`);
     L.push('', hops.length && hops[hops.length - 1].kind === 'reply' ? 'Trace complete.' : 'Trace did not reach the destination.');
     return L.join('\n');
   }

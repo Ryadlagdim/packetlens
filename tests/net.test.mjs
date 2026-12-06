@@ -39,6 +39,8 @@ test('VLANs isolate hosts, a router on a stick routes between them with tagged f
   assert.ok(lab.events.some((e) => e.from.dev === a.id && e.bytes[12] !== 0x81), 'access ports carry untagged frames');
   const hops = traceroute(lab, a, '10.0.20.2');
   assert.deepEqual(hops.map((h) => h.from), ['10.0.10.1', '10.0.20.2']);
+  assert.deepEqual(hops.map((h) => h.hop), [1, 2]);
+  assert.match(hostExec(lab, a, 'tracert 10.0.20.2'), /\n2 +\d+ ms +10\.0\.20\.2/);
   // same hosts in the same VLAN need no router, in different VLANs without a router they cannot talk
   run(r, 'conf t\ninterface gi0/0\n shutdown\nend');
   assert.equal(ping(lab, a, '10.0.20.2', 1)[0].kind, 'timeout');
