@@ -257,6 +257,31 @@ await step('charts: every chart renders', async () => {
   await p.click('#sub-charts'); await sleep(1500);
   await p.screenshot({ path: shots + 'desktop-charts.png', fullPage: true });
 });
+await step('global search: instant results, typo tolerance, filters, keyboard', async () => {
+  await p.click('#tab-analyze');
+  await p.keyboard.press('/');
+  assert.ok(await p.$eval('#gs-input', (e) => e === document.activeElement), 'slash focuses the search');
+  await p.type('#gs-input', 'wireguad');
+  await sleep(150);
+  assert.ok(await p.$eval('.gs-item', (e) => e.dataset.id === 'wireguard'), 'typo finds WireGuard');
+  await p.screenshot({ path: shots + 'desktop-search.png' });
+  await p.keyboard.press('Enter');
+  await sleep(300);
+  assert.ok(await p.$eval('#view-library', (e) => !e.hidden && !!e.querySelector('.dhead')), 'enter opens the page');
+  await p.$eval('#gs-input', (e) => { e.value = ''; e.dispatchEvent(new Event('input')); });
+  await p.select('#gs-cat', 'mail'); await sleep(150);
+  const n = await p.$$eval('.gs-item', (a) => a.length);
+  assert.ok(n >= 3 && (await p.$$eval('.gs-item', (a) => a.every((x) => x.dataset.type === 'protocol'))), 'area filter lists protocols');
+  await p.type('#gs-input', 'pop'); await sleep(150);
+  assert.ok(await p.$$eval('.gs-item', (a) => a.some((x) => x.dataset.id === 'pop3')), 'filter combines with search');
+  await p.select('#gs-cat', 'all'); await p.select('#gs-type', 'lesson'); await sleep(150);
+  await p.$eval('#gs-input', (e) => { e.value = ''; e.dispatchEvent(new Event('input')); }); await p.type('#gs-input', 'dns'); await sleep(150);
+  assert.ok(await p.$$eval('.gs-item', (a) => a.length > 0 && a.every((x) => x.dataset.type === 'lesson')), 'type filter');
+  await p.keyboard.press('Enter'); await sleep(300);
+  assert.ok(await p.$eval('#view-learn', (e) => !e.hidden));
+  await p.click('#gs-input'); await p.keyboard.press('Escape');
+  await p.select('#gs-type', 'all');
+});
 await step('welcome guide shows once for a new visitor and offers four ways in', async () => {
   const ctx = await b.createBrowserContext();
   const w = await ctx.newPage();

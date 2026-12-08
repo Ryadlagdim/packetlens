@@ -155,5 +155,6 @@ export function createLibrary(app) {
     history.replaceState(null, '', '#learn');
   }
   renderCats(); renderPaths(); renderList();
-  return { el, open, close, stop: () => seq && seq.stop(), get current() { return st.id; } };
+  function apply(cat, q) { if (st.id) close(); st.cat = cat || 'all'; st.q = q || ''; st.path = null; search.value = st.q; renderCats(); renderPaths(); renderList(); el.scrollIntoView && el.scrollIntoView({ block: 'start' }); }
+  return { el, open, close, apply, stop: () => seq && seq.stop(), get current() { return st.id; } };
 }

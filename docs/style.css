@@ -229,3 +229,21 @@ input[type=search]:focus{border-color:var(--acc);outline:none}
 .trophy{display:block;margin:0 auto 6px}
 @media (max-width:640px){.bnsvg{display:none}.banner{min-height:0}.tab span{font-size:.9rem}}
 @media (prefers-reduced-motion:reduce){.bob,.dotl,.drop1,.star,.lay,.lpk{animation:none}.lpk{opacity:1;transform:translateX(60px)}}
+/* global search */
+.top{position:sticky;top:0;z-index:30}
+.gsearch{position:relative;flex:1 1 100%;display:flex;gap:8px;align-items:center;order:5}
+.gs-box{position:relative;flex:1;display:flex;align-items:center;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:0 10px;min-width:0}
+.gs-box:focus-within{border-color:var(--acc)}
+.gs-input{flex:1;min-width:0;border:0!important;background:transparent!important;color:var(--fg);font:inherit;padding:9px 2px!important;outline:none}
+.gs-input::-webkit-search-cancel-button{display:none}
+.gs-kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font:.78rem var(--mono);color:var(--mut)}
+.gs-clear{background:none;border:0;color:var(--mut);font-size:1.3rem;cursor:pointer;line-height:1;padding:2px 6px}
+.gsearch select{min-width:0;max-width:200px}
+.gs-list{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0006;max-height:min(70vh,520px);overflow:auto;padding:6px;z-index:40}
+.gs-item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:9px;cursor:pointer}
+.gs-item.on{background:var(--panel2);outline:1px solid var(--acc)}
+.gs-t{flex:1;min-width:0;display:flex;flex-direction:column}.gs-t b{font-size:.95rem}.gs-t span{color:var(--mut);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs-pill{font-size:.7rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut);flex:none}
+.gs-none{padding:14px;color:var(--mut)}
+.gs-more{width:100%;background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:9px;cursor:pointer}
+@media (max-width:640px){.gsearch{flex-wrap:wrap}.gs-box{flex:1 1 100%}.gsearch select{flex:1 1 40%;max-width:none}.gs-kbd{display:none}}

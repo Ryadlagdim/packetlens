@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { mini, TAB_ICON } from './art.js';
+import { createGlobalSearch } from './gsearch.js';
 import { createAnalyze } from './analyze.js';
 import { createBuild } from './build.js';
 import { createLearnHub } from './learnhub.js';
@@ -19,6 +20,9 @@ function boot() {
   const learn = createLearnHub(app);
   app.openProtocol = (id) => { show('learn'); learn.openProtocol(id); };
   app.openLesson = (id) => { show('learn'); learn.openLesson(id); };
+  app.openLibrary = (cat, q) => { show('learn'); learn.openLibrary(cat, q); };
+  app.openChart = (title) => { show('learn'); learn.openChart(title); };
+  app.openTool = (id) => { if (id === 'help') help(); else if (id === 'welcome') welcome(); else show(id); };
   const quiz = createQuiz(app);
   const sim = createSim(app);
   const views = { analyze: analyze.el, sim: sim.el, build: build.el, learn: learn.el, quiz: quiz.el };
@@ -73,7 +77,7 @@ function boot() {
     try { localStorage.setItem('pl_welcomed', '1'); } catch (e) { /* private mode */ }
   };
   app.welcome = welcome;
-  root.append(h('header', { class: 'top' }, h('div', { class: 'brand' }, h('span', { class: 'logo', text: '◈' }), h('div', null, h('h1', { text: 'PacketLens' }), h('div', { class: 'tag', text: 'See inside network packets, and learn how they work' }))), nav, h('button', { class: 'btn ghost', id: 'help-btn', title: 'Start guide, what this tool can and cannot do', onclick: help, text: 'Help & limits' })),
+  root.append(h('header', { class: 'top' }, h('div', { class: 'brand' }, h('span', { class: 'logo', text: '◈' }), h('div', null, h('h1', { text: 'PacketLens' }), h('div', { class: 'tag', text: 'See inside network packets, and learn how they work' }))), nav, h('button', { class: 'btn ghost', id: 'help-btn', title: 'Start guide, what this tool can and cannot do', onclick: help, text: 'Help & limits' }), createGlobalSearch(app).el),
     h('main', null, analyze.el, sim.el, build.el, learn.el, quiz.el),
     h('footer', null, 'Runs entirely in your browser. No data leaves your device.'));
   const hadHash = !!location.hash.slice(1);
