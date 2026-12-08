@@ -3,6 +3,7 @@ import { APPS } from './apps.js';
 import { MORE } from './more.js';
 import { EXTRA } from './extra.js';
 import { WIDE1 } from './wide1.js';
+import { WIDE2 } from './wide2.js';
 
 export const CATS = [
   ['link', 'Link and LAN', 'How devices on one local network talk'],
@@ -17,6 +18,10 @@ export const CATS = [
   ['media', 'Voice and video', 'Calls and live media'],
   ['iot', 'IoT and industry', 'Sensors, machines and messaging'],
   ['data', 'Databases and messaging', 'How apps talk to data stores and queues'],
+  ['storage', 'Storage', 'Disks and files over networks'],
+  ['p2p', 'Peer-to-peer', 'Sharing without a central server'],
+  ['game', 'Gaming', 'Keeping players in sync'],
+  ['legacy', 'Legacy and historic', 'Protocols that shaped today\'s networks'],
   ['telecom', 'Telecom and mobile', 'Phone networks: 4G, 5G and signalling'],
   ['auto', 'Automotive', 'Buses and diagnostics inside vehicles'],
   ['sat', 'Satellite, radio and navigation', 'Space links, ships, aircraft and ham radio'],
@@ -32,8 +37,11 @@ export const PATHS = [
   ['routing', 'How routers decide', 'From simple to the whole internet', ['rip', 'ospf', 'isis', 'bgp', 'mpls', 'bfd', 'vrrp']],
   ['iot', 'Sensors and machines', 'Small devices and factory floors', ['mqtt', 'coap', 'amqp', 'modbus', 'lorawan', 'bluetooth']],
   ['voice', 'Calls and video', 'How live media travels', ['sip', 'rtp', 'webrtc', 'rtsp', 'rtmp', 'hls', 'quic']],
+  ['mobile', 'Phone networks', 'From SIM to 5G core', ['ss7', 'sigtran', 'diameter', 's1ap', 'ngap', 'gtp', 'pfcp', 'sbi5g']],
+  ['car', 'Inside a car', 'Buses and diagnostics', ['lin', 'can', 'canfd', 'flexray', 'autoeth', 'someip', 'uds', 'doip']],
+  ['old', 'Network history', 'The protocols that came first', ['ncp', 'x25', 'framerelay', 'atm', 'tokenring', 'fddi', 'ipx', 'netbios']],
   ['data', 'Apps and data', 'How software talks to databases and queues', ['redis', 'postgres', 'mysql', 'kafka', 'mqtt', 'amqp', 'grpc']],
 ];
 
-export const PROTOCOLS = [...LINK, ...APPS, ...MORE, ...EXTRA, ...WIDE1];
+export const PROTOCOLS = [...LINK, ...APPS, ...MORE, ...EXTRA, ...WIDE1, ...WIDE2];
 export const BY_ID = Object.fromEntries(PROTOCOLS.map((p) => [p.id, p]));
