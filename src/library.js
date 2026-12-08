@@ -137,7 +137,7 @@ export function createLibrary(app) {
     if (p.flow) {
       seq = createSeq();
       seq.load(p.flow);
-      detail.append(section('Message flow (animated)', seq.el));
+      detail.append(section('Worked example (animated, press Play)', seq.el));
     }
     const acts = h('div', { class: 'toolbar' });
     if (p.sample) acts.append(h('button', { class: 'btn primary', 'data-open-packet': '1', onclick: () => app.openSample(p.sample[0], p.sample[1]), text: 'See a real ' + p.name + ' packet' }));

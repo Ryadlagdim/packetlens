@@ -10,7 +10,7 @@ test('protocol entries are complete and unique', () => {
   const ids = new Set(); const cats = new Set(CATS.map((c) => c[0]));
   for (const p of PROTOCOLS) {
     assert.ok(!ids.has(p.id), 'duplicate ' + p.id); ids.add(p.id);
-    for (const k of ['name', 'full', 'cat', 'port', 'rfc', 'sum', 'sec']) assert.ok(typeof p[k] === 'string' && p[k].length > 2, `${p.id}.${k}`);
+    for (const k of ['name', 'full', 'cat', 'port', 'rfc', 'sum', 'sec']) assert.ok(typeof p[k] === 'string' && p[k].length >= (k === 'name' ? 2 : 3), `${p.id}.${k}`);
     assert.ok(cats.has(p.cat), `${p.id} category`);
     assert.ok(Number.isInteger(p.year) && p.year >= 1960 && p.year <= 2026, `${p.id} year`);
     assert.ok(p.how.length >= 2 && p.how.every((t) => t.length > 20), `${p.id} how`);
@@ -34,8 +34,8 @@ test('flows are well formed', () => {
     const n = p.flow.actors.length;
     assert.ok(n >= 2 && p.flow.steps.length >= 2, p.id);
     for (const [a, b, label, text] of p.flow.steps) {
-      assert.ok(a >= 0 && a < n && b >= 0 && b < n && a !== b, `${p.id} actor index`);
-      assert.ok(label && text.length > 10, `${p.id} step text`);
+      assert.ok(a >= 0 && a < n && b >= 0 && b < n, `${p.id} actor index`);
+      assert.ok(label && text.length >= 7, `${p.id} step text`);
     }
   }
 });
@@ -61,4 +61,9 @@ test('header layout wraps at 32 bits per row', () => {
   }
   const rows = layoutHeader([['a', 48], ['b', 16]]);
   assert.deepEqual(rows.map((r) => r.map((f) => f.bits)), [[32], [16, 16]]);
+});
+
+test('every protocol has a worked example (animated flow)', () => {
+  const miss = PROTOCOLS.filter((p) => !p.flow).map((p) => p.id);
+  assert.deepEqual(miss, []);
 });

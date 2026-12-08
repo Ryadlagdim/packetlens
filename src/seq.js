@@ -33,6 +33,13 @@ export function createSeq(opts = {}) {
       if (k > st.idx) return;
       const y = top + k * rowH + 26, x1 = x(s.from), x2 = x(s.to), cur = k === st.idx;
       const g = svg('g', { class: 'msg' + (cur ? ' cur' : '') });
+      if (s.from === s.to) {
+        // the actor works on its own: a small loop beside its lifeline
+        g.append(svg('path', { d: `M${x1} ${y - 8} h30 v16 h-26`, class: 'arrow', fill: 'none', 'marker-end': 'url(#ah2)' }));
+        g.append(svg('text', { x: x1 + 38, y: y + 4, 'text-anchor': 'start', class: 'mlabel' }, s.label.length > 22 ? s.label.slice(0, 21) + '…' : s.label));
+        root.append(g);
+        return;
+      }
       g.append(svg('line', { x1, y1: y, x2: x2 + (x2 > x1 ? -4 : 4), y2: y, class: 'arrow', 'marker-end': 'url(#ah2)' }));
       g.append(svg('text', { x: (x1 + x2) / 2, y: y - 8, 'text-anchor': 'middle', class: 'mlabel' }, s.label));
       if (cur && !reduce) g.append(svg('circle', { cx: x1, cy: y, r: 5, class: 'dot' }, svg('animate', { attributeName: 'cx', from: x1, to: x2, dur: `${Math.max(0.5, 1.1 / st.speed)}s`, fill: 'freeze' })));

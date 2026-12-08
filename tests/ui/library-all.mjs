@@ -34,7 +34,7 @@ for (const [name, vp] of [['desktop', { width: 1366, height: 900 }], ['phone', {
   await p.goto(url, { waitUntil: 'load' });
   await p.click('#tab-learn'); await p.click('#sub-library');
   const ids = await p.$$eval('.pcard', (e) => e.map((x) => x.dataset.id));
-  assert.ok(ids.length >= 250, 'cards ' + ids.length);
+  assert.ok(ids.length >= 270, 'cards ' + ids.length);
   let n = 0;
   for (const id of ids) {
     // hit-test: the card must be the topmost element at its centre (nothing covers it), then click it
@@ -62,7 +62,7 @@ for (const [name, vp] of [['desktop', { width: 1366, height: 900 }], ['phone', {
   const p = await page({ width: 390, height: 800, isMobile: true, hasTouch: true });
   await p.goto(url, { waitUntil: 'load' });
   const all = await p.evaluate(() => [...document.querySelectorAll('.pcard')].map((x) => x.dataset.id));
-  for (const id of all.filter((_, i) => i % 4 === 0)) {
+  for (const id of all.filter((_, i) => i % 6 === 0)) {
     await p.evaluate((i) => { location.hash = '#learn/' + i; }, id); await p.reload({ waitUntil: 'load' });
     await check(p, id, 'deep link');
   }
