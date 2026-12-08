@@ -1,6 +1,7 @@
 import { LINK } from './link.js';
 import { APPS } from './apps.js';
 import { MORE } from './more.js';
+import { EXTRA } from './extra.js';
 
 export const CATS = [
   ['link', 'Link and LAN', 'How devices on one local network talk'],
@@ -14,6 +15,7 @@ export const CATS = [
   ['security', 'Security and login', 'Encryption, VPNs and who-are-you checks'],
   ['media', 'Voice and video', 'Calls and live media'],
   ['iot', 'IoT and industry', 'Sensors, machines and messaging'],
+  ['data', 'Databases and messaging', 'How apps talk to data stores and queues'],
   ['mgmt', 'Management', 'Monitoring and running a network'],
   ['wireless', 'Wireless', 'Radio links'],
 ];
@@ -25,8 +27,9 @@ export const PATHS = [
   ['secure', 'Staying secure', 'Encryption, VPNs and login', ['tls', 'ssh', 'ipsec', 'wireguard', 'dot1x', 'radius', 'kerberos']],
   ['routing', 'How routers decide', 'From simple to the whole internet', ['rip', 'ospf', 'isis', 'bgp', 'mpls', 'bfd', 'vrrp']],
   ['iot', 'Sensors and machines', 'Small devices and factory floors', ['mqtt', 'coap', 'amqp', 'modbus', 'lorawan', 'bluetooth']],
-  ['voice', 'Calls and video', 'How live media travels', ['sip', 'rtp', 'webrtc', 'udp', 'quic']],
+  ['voice', 'Calls and video', 'How live media travels', ['sip', 'rtp', 'webrtc', 'rtsp', 'rtmp', 'hls', 'quic']],
+  ['data', 'Apps and data', 'How software talks to databases and queues', ['redis', 'postgres', 'mysql', 'kafka', 'mqtt', 'amqp', 'grpc']],
 ];
 
-export const PROTOCOLS = [...LINK, ...APPS, ...MORE];
+export const PROTOCOLS = [...LINK, ...APPS, ...MORE, ...EXTRA];
 export const BY_ID = Object.fromEntries(PROTOCOLS.map((p) => [p.id, p]));

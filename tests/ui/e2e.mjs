@@ -201,7 +201,7 @@ await step('library: search, filter, open a protocol, play its animated flow', a
   await p.click('#tab-learn'); await p.click('#sub-library');
   await p.waitForSelector('.pcard');
   const total = await count(p, '.pcard');
-  assert.ok(total >= 60, 'protocols listed: ' + total);
+  assert.ok(total >= 90, 'protocols listed: ' + total);
   await p.screenshot({ path: shots + 'desktop-library.png' });
   await p.type('#lib-search', 'port 443');
   assert.ok((await count(p, '.pcard')) < total && (await count(p, '.pcard')) >= 3);

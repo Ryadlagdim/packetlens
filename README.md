@@ -14,7 +14,8 @@ No data leaves your device. There is no server and no tracking.
 - **Filters**: `tcp.port == 80 && ip.addr == 10.0.0.0/8`, `dns.qry.name contains "example"`, `tcp.flags.syn == 1`, `ip.ttl in {64 128}`, `!`, `||`, parentheses. Syntax errors and unknown fields are explained. "Use as filter" builds one from the selected field.
 - **Statistics**: protocol hierarchy, conversations, packets over time. Export shown packets as pcap.
 - **Build**: pick a preset or set every field of Ethernet, VLAN, IPv4/IPv6, TCP, UDP, ICMP, ARP, DNS, HTTP, DHCP and TLS, with live dissection beside the fields. Checksums are computed, and you can break them on purpose. Download as pcap or add to the open capture.
-- **Learn**: 6 animated lessons (TCP handshake, teardown, DNS, TLS 1.3 handshake, ARP, DHCP). Each step has a button that opens the matching real packet in the viewer.
+- **Learn**: three parts. The **Protocol library** has 97 protocols (Ethernet to BGP, TLS, QUIC, MQTT, WireGuard and more), each with a plain-language summary, how it works, an animated packet showing where it sits, a header bit diagram, an animated message flow, quick facts, security notes, related protocols, and a link to a real packet where a sample exists. Search, topic filters and 7 learning paths help you find your way. **Charts** shows the layer map, round trips to first byte, header sizes, whole-packet overhead, port ranges, and a timeline. **Step-by-step lessons** has 6 animated lessons that open the real packet in the viewer. It is not every protocol in the world (there are thousands); it covers the ones most people meet, and more can be added in `src/proto/`.
+- **Easy start**: a welcome guide on first visit, "Start here" steps on the Analyze page, and tooltips on tabs, buttons and table headers.
 - **Quiz**: 25 fixed questions plus questions generated from the packets in the open capture.
 
 ## Simulator (virtual lab)
@@ -50,8 +51,8 @@ Place PCs, servers, switches, routers and Wi-Fi access points on a canvas, conne
 ```
 npm install
 npm run build     # bundles src/app.js into docs/app.js
-npm test          # 39 unit tests, node:test
-npm run test:ui   # 20 browser checks with Puppeteer (needs Chrome, set CHROME if not at /usr/bin/google-chrome)
+npm test          # unit tests, node:test
+npm run test:ui   # browser checks with Puppeteer (needs Chrome, set CHROME if not at /usr/bin/google-chrome)
 ```
 
 The unit tests cover parsing (pcap, pcapng, bad and truncated files), dissection of every sample, build and dissect round trips, bad checksums, a fuzz run over random and truncated input, DNS compression loops, filters, lessons, quiz and a 20,000 packet scale run. The simulator tests cover MAC learning and flooding, VLAN isolation, router on a stick with tagged frames, static routing across two routers, TTL and unreachable replies, DHCP and DNS, CLI modes and abbreviations, config round trips, save and load, switching-loop protection, and that every simulated frame dissects without errors. Every example lab is solved by a scripted solution in a test. The browser tests cover the whole UI on a desktop and a 390px phone viewport, including a check for horizontal overflow.

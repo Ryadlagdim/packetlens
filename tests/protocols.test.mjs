@@ -47,6 +47,7 @@ test('fixed header sizes add up to whole bytes and match known sizes', () => {
   }
   const exact = { ethernet: 112, arp: 224, ipv4: 160, ipv6: 320, icmp: 64, udp: 64, tcp: 160, stp: 280, pppoe: 48, igmp: 64, vxlan: 64, mpls: 32, ospf: 192, bgp: 152, vrrp: 64, bfd: 192, rtp: 96, ntp: 384, eigrp: 160, tacacs: 96, smb: 512, dns: 96, http2: 72, tls: 40, sctp: 96, coap: 0, radius: 160, netflow: 0 };
   for (const [id, bits] of Object.entries(exact)) if (BY_ID[id] && bits) assert.equal(size(id), bits, id);
+  assert.equal(size('ptp'), 272); assert.equal(size('gtp'), 64); assert.equal(size('l2tp'), 64); assert.equal(size('pim'), 32);
   assert.equal(size('ipfix'), 192);
   assert.equal(size('radius'), 160);
 });
