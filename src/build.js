@@ -1,4 +1,5 @@
 import { h, download, toast } from './dom.js';
+import { banner } from './art.js';
 import { makeViewer } from './viewer.js';
 import * as C from './craft.js';
 import { analyzeCapture } from './flows.js';
@@ -125,6 +126,7 @@ export function createBuild(app) {
   }
   const form = h('div', { class: 'bform' }, preset, l3, l4, sections.eth, sections.ip, sections.arp, sections.tcp, sections.icmp, sections.payload, sections.bad);
   const el = h('section', { id: 'view-build', class: 'view', hidden: true },
+    banner('build', 'Build your own packet', 'Stack the layers. See the bytes change.'),
     h('p', { class: 'lead', text: 'Build a packet from scratch. The right side dissects your bytes with the same engine used for captures, so you can see exactly what each setting changes. Checksums are calculated for you unless you break them on purpose.' }),
     h('div', { class: 'build-grid' }, form, h('div', { class: 'build-out' }, err, outInfo,
       h('div', { class: 'toolbar' },

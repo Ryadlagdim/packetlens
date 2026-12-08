@@ -1,4 +1,5 @@
 import { h, svg, toast, download } from './dom.js';
+import { banner } from './art.js';
 import { Lab, TYPES, isL2, ifaceUp } from './net.js';
 import { createCli, hostExec, genRunning, importConfig, exportLab, importLab, SHORT, reloadDevice } from './cli.js';
 import { PRESETS, buildPreset, goalStatus, cliFor } from './labs.js';
@@ -46,6 +47,7 @@ export function createSim(app) {
   const fileIn = h('input', { type: 'file', accept: '.json,application/json', hidden: true, id: 'sim-file', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { setLab(importLab(JSON.parse(await f.text())), null); save(); toast('Lab loaded'); } catch (err) { toast('Not a PacketLens lab file', 'err'); } } });
 
   const el = h('section', { id: 'view-sim', class: 'view' },
+    banner('sim', 'A tiny network you can play with', 'Click a device. Type commands. Watch packets move.'),
     h('p', { class: 'lead', text: 'A simulated network of switches, routers, PCs and servers. Click a device to open its command line and stored configuration. Everything runs in your browser.' }),
     bar, fileIn, hint, goalsEl,
     h('div', { class: 'sim-canvas' }, svgEl), bottom);

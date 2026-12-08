@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { mini } from './art.js';
 import { createLearn } from './learn.js';
 import { createLibrary } from './library.js';
 import { createCharts } from './charts.js';
@@ -10,7 +11,7 @@ export function createLearnHub(app) {
   const subs = { library: library.el, charts: charts.el, lessons: lessons.el };
   const labels = { library: ['Protocol library', 'Browse and read about each protocol'], charts: ['Charts', 'Pictures that compare and connect protocols'], lessons: ['Step-by-step lessons', 'Animated walk-throughs with real packets'] };
   const btns = {};
-  const bar = h('div', { class: 'subtabs', role: 'tablist', 'aria-label': 'Learn sections' }, ...Object.keys(labels).map((k) => (btns[k] = h('button', { class: 'subtab', role: 'tab', id: 'sub-' + k, title: labels[k][1], onclick: () => show(k), text: labels[k][0] }))));
+  const bar = h('div', { class: 'subtabs', role: 'tablist', 'aria-label': 'Learn sections' }, ...Object.keys(labels).map((k) => (btns[k] = h('button', { class: 'subtab', role: 'tab', id: 'sub-' + k, title: labels[k][1], onclick: () => show(k) }, mini({ library: 'book', charts: 'chart', lessons: 'play' }[k], { library: '#34d399', charts: '#fbbf24', lessons: '#f472b6' }[k], 16), h('span', { text: labels[k][0] })))));
   const el = h('section', { id: 'view-learn', class: 'view', hidden: true }, bar, library.el, charts.el, lessons.el);
   function show(k) {
     for (const [n, v] of Object.entries(subs)) { v.hidden = n !== k; btns[n].classList.toggle('on', n === k); btns[n].setAttribute('aria-selected', String(n === k)); }

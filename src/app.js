@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { mini, TAB_ICON } from './art.js';
 import { createAnalyze } from './analyze.js';
 import { createBuild } from './build.js';
 import { createLearnHub } from './learnhub.js';
@@ -22,7 +23,7 @@ function boot() {
   const sim = createSim(app);
   const views = { analyze: analyze.el, sim: sim.el, build: build.el, learn: learn.el, quiz: quiz.el };
   const tabBtns = {};
-  const nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections' }, ...TABS.map(([id, label, tip]) => (tabBtns[id] = h('button', { role: 'tab', id: 'tab-' + id, class: 'tab', title: tip, onclick: () => show(id), text: label }))));
+  const nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections' }, ...TABS.map(([id, label, tip]) => (tabBtns[id] = h('button', { role: 'tab', id: 'tab-' + id, class: 'tab', title: tip, onclick: () => show(id) }, mini(TAB_ICON[id][0], TAB_ICON[id][1], 18), h('span', { text: label })))));
   function show(id) {
     for (const [k, v] of Object.entries(views)) { v.hidden = k !== id; tabBtns[k].classList.toggle('on', k === id); tabBtns[k].setAttribute('aria-selected', String(k === id)); }
     if (id !== 'learn') learn.stop();

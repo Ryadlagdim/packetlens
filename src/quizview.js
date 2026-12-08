@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { banner, trophy } from './art.js';
 import { QUESTIONS, shuffle, packetQuestions } from './quiz.js';
 import { getSamples } from './samples.js';
 import { analyzeCapture } from './flows.js';
@@ -40,7 +41,7 @@ export function createQuiz(app) {
   }
   function home() {
     root.textContent = '';
-    root.append(h('h2', { text: 'Test yourself' }),
+    root.append(banner('quiz', 'Test yourself', 'Ten quick questions. Every answer is explained.'),
       h('p', { class: 'lead', text: 'Ten questions: concepts from the lessons, plus a few about real packets from the built-in samples. Every answer comes with an explanation.' }),
       best ? h('p', { class: 'fine', text: `Best score on this device: ${best.score}/${best.total}` }) : null,
       h('button', { class: 'btn primary', id: 'quiz-start', text: 'Start quiz', onclick: start }));
@@ -69,7 +70,7 @@ export function createQuiz(app) {
   function done(total, score) {
     if (!best || score > best.score) { best = { score, total }; try { localStorage.setItem(KEY, JSON.stringify(best)); } catch (e) { /* ignore */ } }
     root.textContent = '';
-    root.append(h('h2', { text: `You scored ${score} out of ${total}` }), h('p', { class: 'lead', text: score >= total * 0.8 ? 'Strong result. Try the Analyze tab with a capture of your own.' : 'Go back to the Learn tab and replay the lessons, then try again. The questions change each time.' }),
+    root.append(trophy(), h('h2', { text: `You scored ${score} out of ${total}` }), h('p', { class: 'lead', text: score >= total * 0.8 ? 'Strong result. Try the Analyze tab with a capture of your own.' : 'Go back to the Learn tab and replay the lessons, then try again. The questions change each time.' }),
       h('button', { class: 'btn primary', id: 'quiz-again', text: 'Try again', onclick: start }), ' ', h('button', { class: 'btn', text: 'Back', onclick: home }));
   }
   home();

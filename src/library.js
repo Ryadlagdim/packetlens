@@ -2,6 +2,7 @@
 import { h, svg } from './dom.js';
 import { PROTOCOLS, BY_ID, CATS, CAT_LABEL, PATHS } from './proto/index.js';
 import { createSeq } from './seq.js';
+import { banner, protoBadge, catBadge, loopThumb, onepicture } from './art.js';
 
 const BW = 24, RH = 38; // pixels per bit, row height
 export function layoutHeader(fields) {
@@ -29,12 +30,12 @@ export function headerSvg(fields) {
   const root = svg('svg', { viewBox: `0 0 ${W + 2} ${top + total * RH + 4}`, class: 'hdrsvg', role: 'img', 'aria-label': 'Header layout, 32 bits per row' });
   for (const b of [0, 8, 16, 24, 31]) root.append(svg('text', { x: 1 + b * BW + (b === 31 ? BW : 0), y: 12, class: 'axis', 'text-anchor': b === 31 ? 'end' : 'start' }, String(b)));
   let y = top;
-  rows.forEach((r) => {
+  rows.forEach((r, ri) => {
     let x = 1;
     const hh = r[0].tall ? RH * 2 : RH;
     r.forEach((f, i) => {
       const w = f.bits * BW;
-      const g = svg('g', { class: 'hf' + (f.v ? ' var' : '') + (f.cont ? ' cont' : '') });
+      const g = svg('g', { class: 'hf h' + ((ri + i) % 6) + (f.v ? ' var' : '') + (f.cont ? ' cont' : '') });
       g.append(svg('title', null, f.v ? f.label + ' (variable length)' : `${f.label}: ${f.big ? 'large block' : f.bits + ' bits'}`));
       g.append(svg('rect', { x, y, width: w, height: hh, rx: 4 }));
       const label = f.label.replace(/ \(cont\.\)$/, '');
@@ -76,7 +77,7 @@ export function createLibrary(app) {
   const count = h('div', { class: 'count', role: 'status' });
   const grid = h('div', { class: 'pgrid' });
   const listView = h('div', { class: 'liblist' },
-    h('div', { class: 'libhero' }, h('h2', { text: 'Protocol library' }), h('p', { text: `${PROTOCOLS.length} protocols explained in plain words. Each page has a short summary, how it works, an animated packet, a header diagram and a message flow. Pick a topic, follow a learning path, or search.` })),
+    banner('library', 'Protocol library', `${PROTOCOLS.length} protocols, each with a picture. Tap one.`),
     h('h3', { text: 'Start with a learning path' }), pathRow, search, catRow, count, grid);
   const detail = h('div', { class: 'libdetail', hidden: true });
   const el = h('section', { class: 'sub libroot', id: 'view-library' }, listView, detail);
@@ -96,12 +97,12 @@ export function createLibrary(app) {
   function renderCats() {
     catRow.textContent = '';
     const mk = (id, label) => h('button', { class: 'chipbtn' + (st.cat === id ? ' on' : ''), 'data-cat': id, 'aria-pressed': String(st.cat === id), onclick: () => { st.cat = id; st.path = null; renderCats(); renderList(); }, text: label });
-    catRow.append(mk('all', 'All'), ...CATS.map((c) => mk(c[0], c[1])));
+    catRow.append(mk('all', 'All'), ...CATS.map((c) => { const b = mk(c[0], c[1]); b.prepend(catBadge(c[0], 18)); return b; }));
   }
   function renderPaths() {
     pathRow.textContent = '';
     PATHS.forEach((pt) => pathRow.append(h('button', { class: 'pathcard' + (st.path === pt ? ' on' : ''), 'data-path': pt[0], onclick: () => { st.path = st.path === pt ? null : pt; st.cat = 'all'; st.q = ''; search.value = ''; renderCats(); renderPaths(); renderList(); }, title: pt[2] },
-      h('b', { text: pt[1] }), h('span', { text: pt[2] }), h('small', { text: pt[3].length + ' steps' }))));
+      h('div', { class: 'pico' }, ...pt[3].slice(0, 5).map((id) => BY_ID[id] ? protoBadge(BY_ID[id], 22) : null)), h('b', { text: pt[1] }), h('span', { text: pt[2] }), h('small', { text: pt[3].length + ' steps' }))));
   }
   function renderList() {
     const items = list();
@@ -109,8 +110,8 @@ export function createLibrary(app) {
     count.textContent = st.path ? `Learning path: ${st.path[1]}. Read them in this order.` : `${items.length} of ${PROTOCOLS.length} protocols`;
     if (!items.length) grid.append(h('p', { class: 'fine', text: 'Nothing matches. Try a shorter word, a port number, or pick "All".' }));
     items.forEach((p, i) => grid.append(h('button', { class: 'pcard', 'data-id': p.id, onclick: () => open(p.id) },
-      h('div', { class: 'ph' }, h('b', { text: (st.path ? i + 1 + '. ' : '') + p.name }), h('span', { class: 'badge c-' + p.cat, text: CAT_LABEL[p.cat] })),
-      h('div', { class: 'pf', text: p.full }), h('div', { class: 'ps', text: p.sum }), h('div', { class: 'pp', text: p.port }))));
+      h('div', { class: 'ph' }, protoBadge(p, 40), h('div', { class: 'pt' }, h('b', { text: (st.path ? i + 1 + '. ' : '') + p.name }), h('div', { class: 'pf', text: p.full }))),
+      loopThumb(p.cat), h('div', { class: 'ps', text: p.sum }), h('div', { class: 'pfoot' }, h('span', { class: 'badge c-' + p.cat, text: CAT_LABEL[p.cat] }), h('span', { class: 'pp', text: p.port })))));
   }
   function section(title, ...kids) { return h('section', { class: 'dsec' }, h('h3', { text: title }), ...kids); }
   function open(id, push = true) {
@@ -126,9 +127,10 @@ export function createLibrary(app) {
       h('button', { class: 'btn', disabled: at <= 0, onclick: () => open(order[at - 1].id), text: '← Prev' }),
       h('button', { class: 'btn', disabled: at < 0 || at >= order.length - 1, onclick: () => open(order[at + 1].id), text: 'Next →' }));
     detail.append(nav,
-      h('header', { class: 'dhead' }, h('h2', { text: p.name }), h('div', { class: 'dfull', text: p.full }),
-        h('div', { class: 'badges' }, h('span', { class: 'badge c-' + p.cat, text: CAT_LABEL[p.cat] }), h('span', { class: 'badge', text: p.port }), h('span', { class: 'badge', text: p.rfc }), h('span', { class: 'badge', text: 'since ' + p.year }))),
+      h('header', { class: 'dhead' }, protoBadge(p, 64), h('div', { class: 'dht' }, h('h2', { text: p.name }), h('div', { class: 'dfull', text: p.full }),
+        h('div', { class: 'badges' }, h('span', { class: 'badge c-' + p.cat, text: CAT_LABEL[p.cat] }), h('span', { class: 'badge', text: p.port }), h('span', { class: 'badge', text: p.rfc }), h('span', { class: 'badge', text: 'since ' + p.year })))),
       h('p', { class: 'dsum', text: p.sum }),
+      section('In one picture', onepicture(p)),
       section('How it works', h('ol', { class: 'how' }, ...p.how.map((t) => h('li', { text: t })))),
       section('Where it sits in a packet', h('p', { class: 'fine', text: 'Each layer wraps the one above it. The highlighted part is this protocol.' }), packetBar(p)));
     if (p.hdr) detail.append(section('Header layout', h('p', { class: 'fine', text: 'Each row is 32 bits wide. Hover a field for its size. Dashed boxes have no fixed size.' }), h('div', { class: 'hdrwrap', tabindex: '0', 'aria-label': 'Header diagram, scrolls sideways on small screens' }, headerSvg(p.hdr)), p.hdrNote ? h('p', { class: 'fine', text: p.hdrNote }) : null));
