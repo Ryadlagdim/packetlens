@@ -16,7 +16,7 @@ export function createLearn(app) {
   prev.addEventListener('click', stop);
   const intro = h('div', { class: 'intro' });
   const take = h('div', { class: 'take', hidden: true });
-  const el = h('section', { id: 'view-learn', class: 'view', hidden: true },
+  const el = h('section', { id: 'view-lessons', class: 'sub', hidden: true },
     h('div', { class: 'learn-grid' }, list, h('div', { class: 'lesson' }, intro, h('div', { class: 'toolbar' }, prev, playBtn, next, restart, h('span', { class: 'sp' }), h('label', { class: 'inl' }, 'Speed ', speed)), stateRow, stage, caption, take)));
 
   function stateAt(i) {

@@ -1,31 +1,33 @@
 import { h } from './dom.js';
 import { createAnalyze } from './analyze.js';
 import { createBuild } from './build.js';
-import { createLearn } from './learn.js';
+import { createLearnHub } from './learnhub.js';
 import { createQuiz } from './quizview.js';
 import { createSim } from './simview.js';
 import { getSamples } from './samples.js';
 import { analyzeCapture } from './flows.js';
 import { modal } from './dom.js';
 
-const TABS = [['analyze', 'Analyze'], ['sim', 'Simulator'], ['build', 'Build'], ['learn', 'Learn'], ['quiz', 'Quiz']];
+const TABS = [['analyze', 'Analyze', 'Open a capture file and look inside every packet'], ['sim', 'Simulator', 'Build a small virtual network and type router and switch commands'], ['build', 'Build', 'Create your own packet field by field'], ['learn', 'Learn', 'Read about network protocols, with charts and animations'], ['quiz', 'Quiz', 'Test what you know']];
 
 function boot() {
   const app = {};
   const root = document.getElementById('app');
   const analyze = createAnalyze(app);
   const build = createBuild(app);
-  const learn = createLearn(app);
+  const learn = createLearnHub(app);
+  app.openProtocol = (id) => { show('learn'); learn.openProtocol(id); };
+  app.openLesson = (id) => { show('learn'); learn.openLesson(id); };
   const quiz = createQuiz(app);
   const sim = createSim(app);
   const views = { analyze: analyze.el, sim: sim.el, build: build.el, learn: learn.el, quiz: quiz.el };
   const tabBtns = {};
-  const nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections' }, ...TABS.map(([id, label]) => (tabBtns[id] = h('button', { role: 'tab', id: 'tab-' + id, class: 'tab', onclick: () => show(id), text: label }))));
+  const nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections' }, ...TABS.map(([id, label, tip]) => (tabBtns[id] = h('button', { role: 'tab', id: 'tab-' + id, class: 'tab', title: tip, onclick: () => show(id), text: label }))));
   function show(id) {
     for (const [k, v] of Object.entries(views)) { v.hidden = k !== id; tabBtns[k].classList.toggle('on', k === id); tabBtns[k].setAttribute('aria-selected', String(k === id)); }
     if (id !== 'learn') learn.stop();
     if (id === 'build') build.update();
-    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    if (!(id === 'learn' && location.hash.startsWith('#learn')) && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   }
   app.openSample = (id, index = 0) => {
     const s = getSamples().find((x) => x.id === id);
@@ -44,6 +46,7 @@ function boot() {
   };
   app.addBuilt = (bytes) => { analyze.appendPacket(bytes); show('analyze'); };
   const help = () => modal('What this tool can and cannot do', h('div', { class: 'help' },
+    h('p', null, h('button', { class: 'btn small', id: 'tour-btn', onclick: () => { document.querySelector('.modal-back') && document.querySelector('.modal-back').remove(); welcome(); }, text: 'Show the welcome guide' })),
     h('p', { text: 'PacketLens reads capture files (pcap and pcapng), breaks every packet into its protocol layers, and links each field to the exact bytes behind it. It also has a packet builder, animated lessons and a quiz.' }),
     h('h3', { text: 'Honest limits' }),
     h('ul', null,
@@ -56,11 +59,29 @@ function boot() {
       h('li', { text: 'The Simulator is a behaviour simulation of a small subset of networking (Ethernet switching, VLANs, IPv4 routing, ARP, ICMP, DHCP, DNS) with an IOS-like command line. It is not real device firmware. Test your configs on real hardware before relying on them.' })),
     h('h3', { text: 'Display filter cheat sheet' }),
     h('p', { text: 'Fields look like tcp.port, ip.src, dns.qry.name. Operators: == != > < >= <= contains matches. Combine with && || ! and parentheses. ip.addr == 10.0.0.0/8 matches a network, and tcp.port in {80 443} matches a set. != means no value of that field equals the right side, and the field must be present.' })), { wide: true });
-  root.append(h('header', { class: 'top' }, h('div', { class: 'brand' }, h('span', { class: 'logo', text: '◈' }), h('div', null, h('h1', { text: 'PacketLens' }), h('div', { class: 'tag', text: 'See inside network packets, and learn how they work' }))), nav, h('button', { class: 'btn ghost', id: 'help-btn', onclick: help, text: 'Help & limits' })),
+  const welcome = () => {
+    const go = (fn) => () => { m.close(); fn(); };
+    const m = modal('Welcome to PacketLens', h('div', { class: 'welcome' },
+      h('p', { text: 'PacketLens helps you see and understand what travels over a network. Everything runs in your browser. Where would you like to start?' }),
+      h('div', { class: 'wopts' },
+        h('button', { class: 'wopt', 'data-w': 'sample', onclick: go(() => app.openSample('http')), text: '' }, h('b', { text: 'Look inside a packet' }), h('span', { text: 'Open a sample web visit and click through its layers.' })),
+        h('button', { class: 'wopt', 'data-w': 'learn', onclick: go(() => show('learn')), text: '' }, h('b', { text: 'Learn a protocol' }), h('span', { text: 'Plain explanations with pictures and animations.' })),
+        h('button', { class: 'wopt', 'data-w': 'sim', onclick: go(() => show('sim')), text: '' }, h('b', { text: 'Build a network' }), h('span', { text: 'Place routers, switches and PCs, then type commands.' })),
+        h('button', { class: 'wopt', 'data-w': 'quiz', onclick: go(() => show('quiz')), text: '' }, h('b', { text: 'Test yourself' }), h('span', { text: 'A short quiz on what you have learned.' }))),
+      h('p', { class: 'fine', text: 'You can open this again from "Help & limits".' })));
+    try { localStorage.setItem('pl_welcomed', '1'); } catch (e) { /* private mode */ }
+  };
+  app.welcome = welcome;
+  root.append(h('header', { class: 'top' }, h('div', { class: 'brand' }, h('span', { class: 'logo', text: '◈' }), h('div', null, h('h1', { text: 'PacketLens' }), h('div', { class: 'tag', text: 'See inside network packets, and learn how they work' }))), nav, h('button', { class: 'btn ghost', id: 'help-btn', title: 'Start guide, what this tool can and cannot do', onclick: help, text: 'Help & limits' })),
     h('main', null, analyze.el, sim.el, build.el, learn.el, quiz.el),
     h('footer', null, 'Runs entirely in your browser. No data leaves your device.'));
-  const start = location.hash.slice(1);
+  const hadHash = !!location.hash.slice(1);
+  const [start, sub] = location.hash.slice(1).split('/');
   show(views[start] ? start : 'analyze');
+  if (start === 'learn' && sub) learn.openProtocol(sub);
   window.__packetlens = app;
+  let seen = false;
+  try { seen = !!localStorage.getItem('pl_welcomed'); } catch (e) { seen = true; }
+  if (!seen && !hadHash) welcome();
 }
 if (typeof document !== 'undefined') boot();

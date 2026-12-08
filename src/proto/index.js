@@ -1,0 +1,32 @@
+import { LINK } from './link.js';
+import { APPS } from './apps.js';
+import { MORE } from './more.js';
+
+export const CATS = [
+  ['link', 'Link and LAN', 'How devices on one local network talk'],
+  ['internet', 'Internet layer', 'Addresses and packets that cross networks'],
+  ['transport', 'Transport', 'How data gets from program to program'],
+  ['naming', 'Names', 'Turning names into addresses'],
+  ['web', 'Web', 'Pages, APIs and live connections'],
+  ['mail', 'Email', 'Sending and reading mail'],
+  ['remote', 'Files and remote access', 'Moving files, logging in remotely'],
+  ['routing', 'Routing', 'How routers find paths'],
+  ['security', 'Security and login', 'Encryption, VPNs and who-are-you checks'],
+  ['media', 'Voice and video', 'Calls and live media'],
+  ['iot', 'IoT and industry', 'Sensors, machines and messaging'],
+  ['mgmt', 'Management', 'Monitoring and running a network'],
+  ['wireless', 'Wireless', 'Radio links'],
+];
+export const CAT_LABEL = Object.fromEntries(CATS.map((c) => [c[0], c[1]]));
+
+export const PATHS = [
+  ['web', 'A web page, step by step', 'Follow what happens when you open a site', ['dhcp', 'arp', 'dns', 'tcp', 'tls', 'http1', 'http2', 'http3']],
+  ['basics', 'Network basics', 'The core stack from cable to connection', ['ethernet', 'arp', 'ipv4', 'icmp', 'udp', 'tcp', 'dns', 'dhcp']],
+  ['secure', 'Staying secure', 'Encryption, VPNs and login', ['tls', 'ssh', 'ipsec', 'wireguard', 'dot1x', 'radius', 'kerberos']],
+  ['routing', 'How routers decide', 'From simple to the whole internet', ['rip', 'ospf', 'isis', 'bgp', 'mpls', 'bfd', 'vrrp']],
+  ['iot', 'Sensors and machines', 'Small devices and factory floors', ['mqtt', 'coap', 'amqp', 'modbus', 'lorawan', 'bluetooth']],
+  ['voice', 'Calls and video', 'How live media travels', ['sip', 'rtp', 'webrtc', 'udp', 'quic']],
+];
+
+export const PROTOCOLS = [...LINK, ...APPS, ...MORE];
+export const BY_ID = Object.fromEntries(PROTOCOLS.map((p) => [p.id, p]));

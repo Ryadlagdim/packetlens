@@ -12,8 +12,9 @@ const b = await launch();
 const errs = [];
 let failed = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function fresh(vp = { width: 1366, height: 900 }) {
+async function fresh(vp = { width: 1366, height: 900 }, welcomed = true) {
   const p = await b.newPage();
+  if (welcomed) await p.evaluateOnNewDocument(() => { try { localStorage.setItem('pl_welcomed', '1'); } catch (e) {} });
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   await p.setViewport(vp);
@@ -172,7 +173,7 @@ await step('builder: preset, live dissection, bad checksum, add to capture', asy
   await sleep(200);
 });
 await step('learn: step through, play, open the real packet', async () => {
-  await p.click('#tab-learn');
+  await p.click('#tab-learn'); await p.click('#sub-lessons');
   await p.click('#next'); await p.click('#next');
   assert.match(await txt(p, '.cap-step'), /Step 2 of 3: SYN, ACK/);
   assert.match(await txt(p, '.states'), /SYN-RECEIVED/);
@@ -195,6 +196,82 @@ await step('learn: step through, play, open the real packet', async () => {
   assert.ok(await p.$eval('#view-analyze', (e) => !e.hidden));
   assert.match(await txt(p, '.plist tr.sel .info'), /\[SYN\]/);
 });
+
+await step('library: search, filter, open a protocol, play its animated flow', async () => {
+  await p.click('#tab-learn'); await p.click('#sub-library');
+  await p.waitForSelector('.pcard');
+  const total = await count(p, '.pcard');
+  assert.ok(total >= 60, 'protocols listed: ' + total);
+  await p.screenshot({ path: shots + 'desktop-library.png' });
+  await p.type('#lib-search', 'port 443');
+  assert.ok((await count(p, '.pcard')) < total && (await count(p, '.pcard')) >= 3);
+  await p.$eval('#lib-search', (e) => { e.value = ''; e.dispatchEvent(new Event('input')); });
+  await p.click('[data-cat="routing"]');
+  const names = await p.$$eval('.pcard b', (b) => b.map((x) => x.textContent));
+  assert.ok(names.includes('BGP') && !names.includes('TCP'), names.join());
+  await p.click('[data-cat="all"]');
+  await p.click('.pcard[data-id="tcp"]');
+  await p.waitForSelector('.dhead h2');
+  assert.equal(await txt(p, '.dhead h2'), 'TCP');
+  assert.ok((await count(p, '.hdrsvg rect')) > 10);
+  assert.ok((await count(p, '.pbar .seg')) >= 3);
+  assert.ok((await count(p, '.seqbox .msg')) === 0);
+  await p.click('.seqbox [data-act="next"]'); await p.click('.seqbox [data-act="next"]');
+  assert.equal(await count(p, '.seqbox .msg'), 2);
+  await p.click('.seqbox [data-act="play"]'); await sleep(2900);
+  assert.ok((await count(p, '.seqbox .msg')) >= 3);
+  await p.click('.seqbox [data-act="play"]');
+  await p.screenshot({ path: shots + 'desktop-protocol.png', fullPage: true });
+  assert.match(page_hash(await p.url()), /#learn\/tcp/);
+  await p.click('[data-open-packet]'); await sleep(300);
+  assert.ok(await p.$eval('#view-analyze', (e) => !e.hidden));
+  assert.match(await txt(p, '.plist tr.sel .info'), /\[SYN\]/);
+});
+function page_hash(u) { return u.slice(u.indexOf('#')); }
+await step('library: every protocol page renders without errors', async () => {
+  await p.click('#tab-learn'); await p.click('#sub-library');
+  const ids = await p.$$eval('.pcard', (b) => b.map((x) => x.dataset.id));
+  for (const id of ids) {
+    await p.evaluate((i) => window.__packetlens.openProtocol(i), id);
+    assert.ok((await txt(p, '.dhead h2')).length > 0, id);
+    assert.ok((await count(p, '.how li')) >= 2, id);
+    if (await count(p, '.hdrsvg')) assert.ok((await count(p, '.hdrsvg rect')) >= 2, id);
+    if (await count(p, '.seqbox')) assert.ok((await count(p, '.seqbox .toolbar')) === 1, id);
+  }
+  await p.click('#lib-back');
+  assert.ok(await p.$eval('.liblist', (e) => !e.hidden));
+});
+await step('library: learning path lists protocols in order', async () => {
+  await p.click('[data-path="web"]');
+  const names = await p.$$eval('.pcard b', (b) => b.map((x) => x.textContent));
+  assert.match(names[0], /^1\. DHCP/); assert.match(names[names.length - 1], /HTTP\/3/);
+  await p.click('[data-path="web"]');
+});
+await step('charts: every chart renders', async () => {
+  await p.click('#sub-charts');
+  assert.equal(await count(p, '.chart'), 7);
+  assert.ok((await count(p, '.bchart .brow')) > 20);
+  await sleep(1500);
+  await p.click('.stackmap .chipbtn');
+  assert.ok(await p.$eval('#view-library', (e) => !e.hidden));
+  await p.click('#sub-charts'); await sleep(1500);
+  await p.screenshot({ path: shots + 'desktop-charts.png', fullPage: true });
+});
+await step('welcome guide shows once for a new visitor and offers four ways in', async () => {
+  const ctx = await b.createBrowserContext();
+  const w = await ctx.newPage();
+  await w.setViewport({ width: 1366, height: 900 });
+  await w.goto(url);
+  await w.waitForSelector('.welcome');
+  assert.equal(await count(w, '.wopt'), 4);
+  await w.screenshot({ path: shots + 'desktop-welcome.png' });
+  await w.click('[data-w="learn"]');
+  assert.ok(await w.$eval('#view-learn', (e) => !e.hidden));
+  await w.reload();
+  await sleep(300);
+  assert.equal(await count(w, '.welcome'), 0);
+  await ctx.close();
+});
 await step('quiz: answer ten questions and see a score', async () => {
   await p.click('#tab-quiz');
   await p.click('#quiz-start');
@@ -209,7 +286,7 @@ await step('quiz: answer ten questions and see a score', async () => {
   await p.screenshot({ path: shots + 'desktop-quiz.png' });
 });
 await step('every lesson renders and every sample opens without errors', async () => {
-  await p.click('#tab-learn');
+  await p.click('#tab-learn'); await p.click('#sub-lessons');
   const ids = await p.$$eval('.lesson-btn', (b) => b.map((x) => x.dataset.id));
   for (const id of ids) {
     await p.click(`.lesson-btn[data-id="${id}"]`);
@@ -345,13 +422,22 @@ await step('phone: no horizontal page overflow on any tab', async () => {
   await overflow('analyze'); await m.screenshot({ path: shots + 'phone-analyze.png', fullPage: true });
   await m.click('#tab-build'); await sleep(200); await overflow('build'); await m.screenshot({ path: shots + 'phone-build.png', fullPage: true });
   await m.click('#tab-sim'); await sleep(300); await overflow('sim'); await m.screenshot({ path: shots + 'phone-sim.png', fullPage: true });
-  await m.click('#tab-learn'); await m.click('#next'); await m.click('#next'); await overflow('learn'); await m.screenshot({ path: shots + 'phone-learn.png', fullPage: true });
+  await m.click('#tab-learn'); await m.click('#sub-lessons'); await m.click('#next'); await m.click('#next'); await overflow('learn'); await m.screenshot({ path: shots + 'phone-learn.png', fullPage: true });
   await m.click('#tab-quiz'); await overflow('quiz');
   await m.click('#help-btn'); await sleep(200); await m.screenshot({ path: shots + 'phone-help.png' });
 });
+await step('phone: library, protocol page and charts fit the screen', async () => {
+  await m.keyboard.press('Escape'); await m.click('#tab-learn'); await m.click('#sub-library'); await sleep(200);
+  await overflow('library'); await m.screenshot({ path: shots + 'phone-library.png' });
+  await m.$eval('.pcard[data-id="dns"]', (e) => e.scrollIntoView({ block: 'center' })); await sleep(200); await m.click('.pcard[data-id="dns"]'); await sleep(900);
+  await overflow('protocol'); await m.screenshot({ path: shots + 'phone-protocol.png', fullPage: true });
+  await m.evaluate(() => scrollTo(0, 0)); await m.click('#sub-charts'); await sleep(900);
+  await overflow('charts'); await m.screenshot({ path: shots + 'phone-charts.png', fullPage: true });
+  await m.evaluate(() => scrollTo(0, 0)); await m.click('#sub-library');
+});
 await step('phone: tap targets are at least 36px tall', async () => {
   await m.keyboard.press('Escape');
-  const small = await m.$$eval('button.btn:not(.small), .tab, .lesson-btn', (els) => els.filter((e) => e.offsetParent && e.getBoundingClientRect().height < 36).map((e) => e.textContent));
+  const small = await m.$$eval('button.btn:not(.small), .tab, .lesson-btn, .subtab, .chipbtn, .pcard', (els) => els.filter((e) => e.offsetParent && e.getBoundingClientRect().height < 36).map((e) => e.textContent));
   assert.deepEqual(small, []);
 });
 await b.close(); s.close();
