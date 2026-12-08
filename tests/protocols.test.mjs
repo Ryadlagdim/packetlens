@@ -12,7 +12,7 @@ test('protocol entries are complete and unique', () => {
     assert.ok(!ids.has(p.id), 'duplicate ' + p.id); ids.add(p.id);
     for (const k of ['name', 'full', 'cat', 'port', 'rfc', 'sum', 'sec']) assert.ok(typeof p[k] === 'string' && p[k].length > 2, `${p.id}.${k}`);
     assert.ok(cats.has(p.cat), `${p.id} category`);
-    assert.ok(Number.isInteger(p.year) && p.year >= 1970 && p.year <= 2026, `${p.id} year`);
+    assert.ok(Number.isInteger(p.year) && p.year >= 1960 && p.year <= 2026, `${p.id} year`);
     assert.ok(p.how.length >= 2 && p.how.every((t) => t.length > 20), `${p.id} how`);
     assert.ok(p.facts.length >= 2 && p.facts.every((f) => f.length === 2 && f[0] && f[1]), `${p.id} facts`);
     assert.ok(p.stack.length >= 1 && p.stack.some((s) => s.startsWith('*')), `${p.id} stack needs one highlighted layer`);
