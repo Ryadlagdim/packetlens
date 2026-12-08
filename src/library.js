@@ -2,6 +2,7 @@
 import { h, svg, jumpTo } from './dom.js';
 import { PROTOCOLS, BY_ID, CATS, CAT_LABEL, PATHS } from './proto/index.js';
 import { createSeq } from './seq.js';
+import { termify, glossaryFor, GLOSS, CAT_WHY, CAT_PICTURE, PICTURE } from './glossary.js';
 import { banner, protoBadge, catBadge, loopThumb, onepicture } from './art.js';
 
 const BW = 24, RH = 38; // pixels per bit, row height
@@ -114,12 +115,27 @@ export function createLibrary(app) {
       loopThumb(p.cat), h('div', { class: 'ps', text: p.sum }), h('div', { class: 'pfoot' }, h('span', { class: 'badge c-' + p.cat, text: CAT_LABEL[p.cat] }), h('span', { class: 'pp', text: p.port })))));
   }
   function section(title, ...kids) { return h('section', { class: 'dsec' }, h('h3', { text: title }), ...kids); }
+  function beginner(p) {
+    let open = true;
+    try { open = localStorage.getItem('pl_beginner') !== '0'; } catch (e) { /* private mode */ }
+    const words = glossaryFor(p);
+    const d = h('details', { class: 'begin', open: open ? '' : null },
+      h('summary', null, h('b', { text: 'New to networking? Start here' }), h('span', { class: 'fine', text: ' (tap to hide or show)' })),
+      h('div', { class: 'bgrid' },
+        h('div', { class: 'bcard' }, h('h4', { text: 'What is it?' }), h('p', { text: p.sum })),
+        h('div', { class: 'bcard' }, h('h4', { text: 'Why does it exist?' }), h('p', { text: CAT_WHY[p.cat] || '' })),
+        h('div', { class: 'bcard pic' }, h('h4', { text: 'A picture from real life' }), h('p', { text: PICTURE[p.id] || CAT_PICTURE[p.cat] || '' }))),
+      words.length ? h('div', { class: 'bwords' }, h('h4', { text: 'Words you will see' }), h('dl', null, ...words.flatMap((w) => [h('dt', { text: w }), h('dd', { text: GLOSS[w] })]))) : null);
+    d.addEventListener('toggle', () => { try { localStorage.setItem('pl_beginner', d.open ? '1' : '0'); } catch (e) { /* ignore */ } });
+    return d;
+  }
   function open(id, push = true) {
     const p = BY_ID[id];
     if (!p) return;
     if (seq) seq.stop();
     st.id = id;
     listView.hidden = true; detail.hidden = false; detail.textContent = '';
+    const used = new Set();
     const order = list();
     const at = order.findIndex((x) => x.id === id);
     const nav = h('div', { class: 'dnav' },
@@ -129,9 +145,10 @@ export function createLibrary(app) {
     detail.append(nav,
       h('header', { class: 'dhead' }, protoBadge(p, 64), h('div', { class: 'dht' }, h('h2', { text: p.name }), h('div', { class: 'dfull', text: p.full }),
         h('div', { class: 'badges' }, h('span', { class: 'badge c-' + p.cat, text: CAT_LABEL[p.cat] }), h('span', { class: 'badge', text: p.port }), h('span', { class: 'badge', text: p.rfc }), h('span', { class: 'badge', text: 'since ' + p.year })))),
-      h('p', { class: 'dsum', text: p.sum }),
-      section('In one picture', onepicture(p)),
-      section('How it works', h('ol', { class: 'how' }, ...p.how.map((t) => h('li', { text: t })))),
+      h('p', { class: 'dsum' }, ...termify(p.sum, used)),
+      beginner(p),
+      section('In one picture', h('p', { class: 'fine', text: 'Read it top to bottom. Each numbered arrow is one message between two devices. The moving dot shows the message travelling.' }), onepicture(p)),
+      section('How it works', h('ol', { class: 'how' }, ...p.how.map((t) => h('li', null, ...termify(t, used))))),
       section('Where it sits in a packet', h('p', { class: 'fine', text: 'Each layer wraps the one above it. The highlighted part is this protocol.' }), packetBar(p)));
     if (p.hdr) detail.append(section('Header layout', h('p', { class: 'fine', text: 'Each row is 32 bits wide. Hover a field for its size. Dashed boxes have no fixed size.' }), h('div', { class: 'hdrwrap', tabindex: '0', 'aria-label': 'Header diagram, scrolls sideways on small screens' }, headerSvg(p.hdr)), p.hdrNote ? h('p', { class: 'fine', text: p.hdrNote }) : null));
     if (p.flow) {

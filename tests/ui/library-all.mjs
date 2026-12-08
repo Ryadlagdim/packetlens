@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { serve, launch } from './lib.mjs';
 const { s, url } = await serve();
-const b = await launch();
+let b; const relaunch = async () => { if (b) await b.close().catch(() => {}); b = await launch(); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0; const errs = [];
 const bad = (m) => { failed++; if (failed < 25) console.log('FAIL ' + m); };
@@ -30,26 +30,41 @@ async function check(p, id, how) {
   if (r.h !== '#learn/' + id) bad(`${id} (${how}): hash ${r.h}`);
 }
 for (const [name, vp] of [['desktop', { width: 1366, height: 900 }], ['phone', { width: 390, height: 800, isMobile: true, hasTouch: true }]]) {
-  const p = await page(vp);
+  await relaunch();
+  let p = await page(vp);
   await p.goto(url, { waitUntil: 'load' });
   await p.click('#tab-learn'); await p.click('#sub-library');
   const ids = await p.$$eval('.pcard', (e) => e.map((x) => x.dataset.id));
-  assert.ok(ids.length >= 270, 'cards ' + ids.length);
+  assert.ok(ids.length >= 350, 'cards ' + ids.length);
+  await p.close();
   let n = 0;
-  for (const id of ids) {
+  for (let c = 0; c < ids.length; c += 100) {
+  await relaunch();
+  p = await page(vp);
+  await p.goto(url, { waitUntil: 'load' });
+  await p.click('#tab-learn'); await p.click('#sub-library');
+  for (const id of ids.slice(c, c + 100)) {
     // hit-test: the card must be the topmost element at its centre (nothing covers it), then click it
     const hit = await p.evaluate((i) => { const c = document.querySelector(`.pcard[data-id="${i}"]`); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return c.contains(t); }, id);
     if (!hit) { bad(`${id} (${name}): card covered by another element`); continue; }
+    if (n % 25 === 0) console.error('..card', n, id);
     if (n++ % 6 === 0) await p.click(`.pcard[data-id="${id}"]`); else await p.evaluate((i) => document.querySelector(`.pcard[data-id="${i}"]`).click(), id);
     await check(p, id, name + ' click');
     await p.evaluate(() => document.querySelector('#lib-back').click());
   }
-  // every path and area card
+  await p.close();
+  }
+  await relaunch();
+  p = await page(vp);
+  await p.goto(url, { waitUntil: 'load' });
+  await p.click('#tab-learn'); await p.click('#sub-library');
+  console.error('..paths');
   for (const k of await p.$$eval('[data-path]', (e) => e.map((x) => x.dataset.path))) {
     await p.$eval(`[data-path="${k}"]`, (e) => e.scrollIntoView({ block: 'center' })); await p.click(`[data-path="${k}"]`);
     const first = await p.$eval('.pcard', (e) => e.dataset.id); await p.click('.pcard'); await check(p, first, name + ' path ' + k); await p.click('#lib-back');
     await p.click(`[data-path="${k}"]`);
   }
+  console.error('..areas');
   for (const c of await p.$$eval('[data-cat]', (e) => e.map((x) => x.dataset.cat))) {
     await p.$eval(`[data-cat="${c}"]`, (e) => e.scrollIntoView({ block: 'center' })); await p.click(`[data-cat="${c}"]`);
     const n = await p.$$eval('.pcard', (e) => e.length); if (!n) bad('area ' + c + ' empty');
@@ -59,14 +74,16 @@ for (const [name, vp] of [['desktop', { width: 1366, height: 900 }], ['phone', {
 }
 // deep links on a fresh profile (no welcome flag seen, fresh cache)
 {
+  await relaunch();
   const p = await page({ width: 390, height: 800, isMobile: true, hasTouch: true });
   await p.goto(url, { waitUntil: 'load' });
+  console.error('..deeplinks');
   const all = await p.evaluate(() => [...document.querySelectorAll('.pcard')].map((x) => x.dataset.id));
   for (const id of all.filter((_, i) => i % 6 === 0)) {
     await p.evaluate((i) => { location.hash = '#learn/' + i; }, id); await p.reload({ waitUntil: 'load' });
     await check(p, id, 'deep link');
   }
-  // from global search
+  console.error('..search');
   for (const id of all.filter((_, i) => i % 12 === 0)) {
     await p.goto(url + '#learn'); await p.reload({ waitUntil: 'load' });
     await p.click('.gs-input'); await p.type('.gs-input', id);

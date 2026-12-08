@@ -247,3 +247,20 @@ input[type=search]:focus{border-color:var(--acc);outline:none}
 .gs-none{padding:14px;color:var(--mut)}
 .gs-more{width:100%;background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:9px;cursor:pointer}
 @media (max-width:640px){.gsearch{flex-wrap:wrap}.gs-box{flex:1 1 100%}.gsearch select{flex:1 1 40%;max-width:none}.gs-kbd{display:none}}
+/* beginner layer */
+.begin{background:linear-gradient(135deg,#eff6ff,#f5f3ff);border:1px solid #c7d2fe;border-radius:14px;padding:10px 14px;margin:10px 0}
+.begin summary{cursor:pointer;font-size:1.02rem;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.begin summary::-webkit-details-marker{display:none}
+.begin summary::before{content:"?";display:inline-flex;width:22px;height:22px;border-radius:50%;background:#6366f1;color:#fff;font-weight:700;align-items:center;justify-content:center;flex:none}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}
+.bcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.bcard.pic{border-color:#f59e0b;background:#fffbeb}
+.bcard h4,.bwords h4{margin:0 0 4px;font-size:.9rem;color:var(--acc)}
+.bcard p{margin:0;line-height:1.5}
+.bwords{margin-top:10px}.bwords dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0}
+.bwords dt{font-weight:700}.bwords dd{margin:0;color:var(--mut)}
+@media (max-width:640px){.bwords dl{grid-template-columns:1fr}.bwords dd{margin-bottom:6px}}
+.gl{border-bottom:2px dotted var(--acc);cursor:help;position:relative}
+.gl:hover::after,.gl:focus::after{content:attr(data-def);position:absolute;left:0;top:100%;margin-top:6px;z-index:60;width:max-content;max-width:min(280px,80vw);background:#111827;color:#fff;padding:8px 10px;border-radius:9px;font-size:.84rem;line-height:1.4;font-weight:400;box-shadow:0 8px 24px #0005;white-space:normal}
+.howto{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:8px 14px;margin:8px 0}
+.howto summary{cursor:pointer;font-weight:700}.howto ol,.howto ul{margin:6px 0 2px 18px;padding:0}.howto li{margin:3px 0;line-height:1.5}

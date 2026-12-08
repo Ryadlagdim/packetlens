@@ -6,6 +6,8 @@ import { WIDE1 } from './wide1.js';
 import { WIDE2 } from './wide2.js';
 import { WIDE3 } from './wide3.js';
 import { WIDE4 } from './wide4.js';
+import { WIDE5 } from './wide5.js';
+import { WIDE6 } from './wide6.js';
 import { FLOWS_A } from './flowsA.js';
 import { FLOWS_B } from './flowsB.js';
 import { FLOWS_C } from './flowsC.js';
@@ -49,5 +51,5 @@ export const PATHS = [
 ];
 
 const FLOWS = { ...FLOWS_A, ...FLOWS_B, ...FLOWS_C };
-export const PROTOCOLS = [...LINK, ...APPS, ...MORE, ...EXTRA, ...WIDE1, ...WIDE2, ...WIDE3, ...WIDE4].map((p) => (p.flow || !FLOWS[p.id] ? p : { ...p, flow: FLOWS[p.id] }));
+export const PROTOCOLS = [...LINK, ...APPS, ...MORE, ...EXTRA, ...WIDE1, ...WIDE2, ...WIDE3, ...WIDE4, ...WIDE5, ...WIDE6].map((p) => (p.flow || !FLOWS[p.id] ? p : { ...p, flow: FLOWS[p.id] }));
 export const BY_ID = Object.fromEntries(PROTOCOLS.map((p) => [p.id, p]));

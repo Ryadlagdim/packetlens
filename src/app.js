@@ -26,6 +26,14 @@ function boot() {
   const quiz = createQuiz(app);
   const sim = createSim(app);
   const views = { analyze: analyze.el, sim: sim.el, build: build.el, learn: learn.el, quiz: quiz.el };
+  const HOWTO = {
+    analyze: ['New here? How to use Analyze', ['A "packet" is one small message on a network. A capture file is a recording of many packets.', 'Click a sample below, or open your own .pcap file. Nothing is uploaded.', 'Click a packet in the list. The middle shows its layers, like the envelope and the letter inside.', 'Click any field to see the exact bytes behind it in the bottom panel.']],
+    sim: ['New here? How to use the Simulator', ['This is a small pretend network with PCs, switches and routers. Nothing real is touched.', 'Click a device, then type commands in its terminal, like "ping 10.0.0.2" to test a connection.', 'The goals list shows what to try first. Watch the packets move on the diagram.', 'Mistakes are safe. Use reset to start again.']],
+    build: ['New here? How to use Build', ['A packet is made of layers stacked like boxes: Ethernet, then IP, then TCP or UDP, then data.', 'Pick the layers you want and change the fields. The bytes update at once.', 'Colours match each layer to its bytes. Send the packet to Analyze to see it decoded.']],
+    quiz: ['New here? How the Quiz works', ['Short questions on the ideas from the Learn area.', 'Pick an answer to see right away if it was correct, with a plain explanation.', 'Wrong answers are fine. Read the explanation and try again.']],
+  };
+  const howto = (id) => { const [t, items] = HOWTO[id]; let o = true; try { o = localStorage.getItem('pl_howto_' + id) !== '0'; } catch (e) { /* private */ } const d = h('details', { class: 'howto', open: o ? '' : null }, h('summary', { text: t }), h('ul', null, ...items.map((x) => h('li', { text: x })))); d.addEventListener('toggle', () => { try { localStorage.setItem('pl_howto_' + id, d.open ? '1' : '0'); } catch (e) { /* ignore */ } }); return d; };
+  for (const id of Object.keys(HOWTO)) views[id].prepend(howto(id));
   const tabBtns = {};
   const nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections' }, ...TABS.map(([id, label, tip]) => (tabBtns[id] = h('button', { role: 'tab', id: 'tab-' + id, class: 'tab', title: tip, onclick: () => show(id) }, mini(TAB_ICON[id][0], TAB_ICON[id][1], 18), h('span', { text: label })))));
   function show(id) {
