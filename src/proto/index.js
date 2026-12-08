@@ -2,6 +2,7 @@ import { LINK } from './link.js';
 import { APPS } from './apps.js';
 import { MORE } from './more.js';
 import { EXTRA } from './extra.js';
+import { WIDE1 } from './wide1.js';
 
 export const CATS = [
   ['link', 'Link and LAN', 'How devices on one local network talk'],
@@ -16,6 +17,9 @@ export const CATS = [
   ['media', 'Voice and video', 'Calls and live media'],
   ['iot', 'IoT and industry', 'Sensors, machines and messaging'],
   ['data', 'Databases and messaging', 'How apps talk to data stores and queues'],
+  ['telecom', 'Telecom and mobile', 'Phone networks: 4G, 5G and signalling'],
+  ['auto', 'Automotive', 'Buses and diagnostics inside vehicles'],
+  ['sat', 'Satellite, radio and navigation', 'Space links, ships, aircraft and ham radio'],
   ['mgmt', 'Management', 'Monitoring and running a network'],
   ['wireless', 'Wireless', 'Radio links'],
 ];
@@ -31,5 +35,5 @@ export const PATHS = [
   ['data', 'Apps and data', 'How software talks to databases and queues', ['redis', 'postgres', 'mysql', 'kafka', 'mqtt', 'amqp', 'grpc']],
 ];
 
-export const PROTOCOLS = [...LINK, ...APPS, ...MORE, ...EXTRA];
+export const PROTOCOLS = [...LINK, ...APPS, ...MORE, ...EXTRA, ...WIDE1];
 export const BY_ID = Object.fromEntries(PROTOCOLS.map((p) => [p.id, p]));
