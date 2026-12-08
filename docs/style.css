@@ -222,7 +222,7 @@ input[type=search]:focus{border-color:var(--acc);outline:none}
 .pathcard .pico{display:flex;gap:3px;margin-bottom:4px}
 .dhead{display:flex;gap:14px;align-items:center}.dhead .dht{min-width:0}
 .onepic{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
-.onepicsvg{width:100%;min-width:440px;max-width:760px;height:auto;display:block;margin:0 auto}
+.onepicsvg{width:100%;min-width:380px;max-width:760px;height:auto;display:block;margin:0 auto}
 .opname{fill:var(--fg);font:600 12px system-ui}.oplbl{fill:var(--mut);font:12px system-ui}.opnum{fill:#fff;font:700 11px system-ui}
 .hf.h0 rect{fill:#3b82f633}.hf.h1 rect{fill:#8b5cf633}.hf.h2 rect{fill:#10b98133}.hf.h3 rect{fill:#f59e0b33}.hf.h4 rect{fill:#ec489933}.hf.h5 rect{fill:#06b6d433}
 .hf.var rect{fill:transparent}.hf.cont rect{opacity:.8}

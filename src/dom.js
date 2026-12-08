@@ -47,3 +47,11 @@ export function toast(msg, kind = '') {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => { t.className = ''; }, 4200);
 }
+// Scroll an element to just below the sticky header so its title is never hidden.
+export function jumpTo(el) {
+  if (!el) return;
+  const top = document.querySelector('.top');
+  const off = top ? top.getBoundingClientRect().height : 0;
+  const y = el.getBoundingClientRect().top + window.pageYOffset - off - 8;
+  window.scrollTo(0, Math.max(0, y));
+}

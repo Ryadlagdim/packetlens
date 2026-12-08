@@ -1,5 +1,5 @@
 // Protocol library: searchable list, plain-language detail pages, header diagrams, animations.
-import { h, svg } from './dom.js';
+import { h, svg, jumpTo } from './dom.js';
 import { PROTOCOLS, BY_ID, CATS, CAT_LABEL, PATHS } from './proto/index.js';
 import { createSeq } from './seq.js';
 import { banner, protoBadge, catBadge, loopThumb, onepicture } from './art.js';
@@ -146,15 +146,16 @@ export function createLibrary(app) {
     detail.append(section('Quick facts', h('dl', { class: 'facts' }, ...p.facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })]))),
       section('Security notes', h('p', { class: 'sec', text: p.sec })));
     if (p.rel && p.rel.length) detail.append(section('Related', h('div', { class: 'chips' }, ...p.rel.filter((r) => BY_ID[r]).map((r) => h('button', { class: 'chipbtn', 'data-rel': r, onclick: () => open(r), text: BY_ID[r].name })))));
-    detail.scrollIntoView && detail.scrollIntoView({ block: 'start' });
+    jumpTo(detail);
     if (push) history.replaceState(null, '', '#learn/' + id);
   }
   function close() {
     if (seq) seq.stop();
     detail.hidden = true; listView.hidden = false; st.id = null;
     history.replaceState(null, '', '#learn');
+    jumpTo(el);
   }
   renderCats(); renderPaths(); renderList();
-  function apply(cat, q) { if (st.id) close(); st.cat = cat || 'all'; st.q = q || ''; st.path = null; search.value = st.q; renderCats(); renderPaths(); renderList(); el.scrollIntoView && el.scrollIntoView({ block: 'start' }); }
+  function apply(cat, q) { if (st.id) close(); st.cat = cat || 'all'; st.q = q || ''; st.path = null; search.value = st.q; renderCats(); renderPaths(); renderList(); jumpTo(el); }
   return { el, open, close, apply, stop: () => seq && seq.stop(), get current() { return st.id; } };
 }

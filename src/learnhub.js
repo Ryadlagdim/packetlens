@@ -1,3 +1,4 @@
+import { jumpTo } from './dom.js';
 import { h } from './dom.js';
 import { mini } from './art.js';
 import { createLearn } from './learn.js';
@@ -24,7 +25,7 @@ export function createLearnHub(app) {
     el, show, stop: () => { lessons.stop(); library.stop(); },
     openProtocol: (id) => { show('library'); library.open(id); },
     openLibrary: (cat, q) => { show('library'); library.apply(cat, q); },
-    openChart: (title) => { show('charts'); const t = title.toLowerCase().slice(0, 12); const s = [...charts.el.querySelectorAll('.chart h3')].find((x) => x.textContent.toLowerCase().startsWith(t)); if (s) s.scrollIntoView({ block: 'start' }); },
+    openChart: (title) => { show('charts'); const t = title.toLowerCase().slice(0, 12); const s = [...charts.el.querySelectorAll('.chart h3')].find((x) => x.textContent.toLowerCase().startsWith(t)); if (s) jumpTo(s); },
     openLesson: (id) => { show('lessons'); lessons.pick(id); },
   };
 }

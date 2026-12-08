@@ -7,7 +7,7 @@
   "scripts": {
     "build": "esbuild src/app.js --bundle --minify --format=iife --target=es2019 --outfile=docs/app.js",
     "test": "node --test tests/*.test.mjs",
-    "test:ui": "node tests/ui/e2e.mjs"
+    "test:ui": "node tests/ui/e2e.mjs && node tests/ui/library-all.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",
