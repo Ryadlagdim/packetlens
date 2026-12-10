@@ -1,3 +1,5 @@
+**English** | [Français](README.fr.md)
+
 # PacketLens
 
 An interactive packet viewer, protocol learner and network simulator that runs entirely in your browser. Open a pcap or pcapng file, click through the layers of any packet, see exactly which bytes each field uses, filter with a Wireshark-style language, build your own packets, watch animated protocol lessons, take a quiz, and build a virtual network of switches, routers, PCs and servers that you configure from an IOS-like command line.
@@ -5,6 +7,8 @@ An interactive packet viewer, protocol learner and network simulator that runs e
 Live: https://ryadlagdim.github.io/packetlens/
 
 No data leaves your device. There is no server and no tracking.
+
+**Languages.** The whole interface and the protocol library are available in English and French. The FR / EN switch in the header changes the language; the choice is remembered, and with nothing saved the browser language decides, with French as the default. Technical names (protocol names, header fields, simulator output) stay in English, as on real hardware. The 60 most common protocols have French articles; the rest are still English, and no article is half translated. French README: [README.fr.md](README.fr.md).
 
 ## What it does
 

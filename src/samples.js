@@ -2,6 +2,8 @@
 // not recorded from a network, so every byte is deterministic and every checksum is valid
 // (except where a sample breaks one on purpose).
 import * as C from './craft.js';
+import { locNote, locBlurb } from './lang/fr-samples.js';
+import { lang } from './i18n.js';
 
 const BASE = 1700000000;
 const M = { client: '08:00:27:a1:b2:c3', gw: '52:54:00:12:35:02', server: '00:1a:2b:3c:4d:5e', att: '02:42:ac:11:00:05' };
@@ -283,8 +285,13 @@ export function getSamples() {
   if (cache) return cache;
   cache = [httpSession(), dnsSample(), arpPing(), tlsSample(true), tlsSample(false), ipv6Real(), scan(), dhcpSample(), anomalies()];
   for (const s of cache) {
-    s.packets = s.packets.map((p) => ({ ts: p.ts, data: p.data, origlen: p.origlen || p.data.length, caplen: p.data.length, linktype: 1, note: p.note || '' }));
+    s.packets = s.packets.map((p, i) => ({ ts: p.ts, data: p.data, origlen: p.origlen || p.data.length, caplen: p.data.length, linktype: 1, note: p.note || '', sampleId: s.id, index: i }));
+  }
+  if (lang() === 'fr') {
+    cache = cache.map((s) => Object.assign({}, s, {
+      blurb: locBlurb(s.id, s.blurb),
+      packets: s.packets.map((p) => Object.assign({}, p, { note: locNote(s.id, p.index, p.note) })),
+    }));
   }
   return cache;
 }
-

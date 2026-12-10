@@ -264,3 +264,11 @@ input[type=search]:focus{border-color:var(--acc);outline:none}
 .gl:hover::after,.gl:focus::after{content:attr(data-def);position:absolute;left:0;top:100%;margin-top:6px;z-index:60;width:max-content;max-width:min(280px,80vw);background:#111827;color:#fff;padding:8px 10px;border-radius:9px;font-size:.84rem;line-height:1.4;font-weight:400;box-shadow:0 8px 24px #0005;white-space:normal}
 .howto{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:8px 14px;margin:8px 0}
 .howto summary{cursor:pointer;font-weight:700}.howto ol,.howto ul{margin:6px 0 2px 18px;padding:0}.howto li{margin:3px 0;line-height:1.5}
+
+/* Language switch: two small buttons in the header. */
+.langsw { display: inline-flex; border: 1px solid var(--line, #d8dee6); border-radius: 8px; overflow: hidden; margin: 0 6px 0 0; flex: none; }
+.langbtn { border: 0; background: transparent; color: var(--ink, #1b2430); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 5px 8px; cursor: pointer; line-height: 1.1; }
+.langbtn + .langbtn { border-left: 1px solid var(--line, #d8dee6); }
+.langbtn.on { background: var(--accent, #1e6fd0); color: #fff; }
+.langbtn:hover:not(.on) { background: rgba(30, 111, 208, .1); }
+.langbtn:focus-visible { outline: 2px solid var(--accent, #1e6fd0); outline-offset: -2px; }

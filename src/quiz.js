@@ -27,6 +27,8 @@ export const QUESTIONS = [
   { q: 'IPv6 replaces ARP with:', opts: ['Neighbor Discovery (ICMPv6)', 'DHCPv6', 'DNS', 'BGP'], a: 0, why: 'Neighbor Solicitation and Advertisement do the same job over ICMPv6.', topic: 'IPv6' },
 ];
 
+import { lang } from './i18n.js';
+
 export function shuffle(arr, rng = Math.random) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -42,27 +44,36 @@ export function packetQuestions(packets, rng = Math.random, count = 5) {
     s.delete(String(correct));
     return shuffle(Array.from(s), rng).slice(0, n);
   };
+  const fr = lang() === 'fr';
   for (const d of pool) {
     if (out.length >= count) break;
     const kind = Math.floor(rng() * 3);
-    const where = `Packet ${d.number} in "${d.sampleTitle}"`;
+    const where = fr ? `Paquet ${d.number} de « ${d.sampleTitle} »` : `Packet ${d.number} in "${d.sampleTitle}"`;
     let q = null;
     if (kind === 0 && d.tcp) {
       const correct = d.tcp.dp;
       const wrong = distract(correct, [80, 443, 22, 53, 8080, 3389, 25, d.tcp.sp]);
-      q = { q: `${where}: what is the destination TCP port?`, values: [correct, ...wrong], why: `Destination port is ${correct}. Source port is ${d.tcp.sp}.` };
+      q = fr
+        ? { q: `${where} : quel est le port TCP de destination ?`, values: [correct, ...wrong], why: `Le port de destination est ${correct}. Le port source est ${d.tcp.sp}.` }
+        : { q: `${where}: what is the destination TCP port?`, values: [correct, ...wrong], why: `Destination port is ${correct}. Source port is ${d.tcp.sp}.` };
     } else if (kind === 1 && d.ip) {
       const correct = d.ip.ttl;
       const wrong = distract(correct, [64, 128, 255, 1, 56, 32]);
-      q = { q: `${where}: what is the ${d.ip.v === 6 ? 'hop limit' : 'TTL'} of this packet?`, values: [correct, ...wrong], why: `The ${d.ip.v === 6 ? 'hop limit' : 'TTL'} field is ${correct}.` };
+      q = fr
+        ? { q: `${where} : quel est le ${d.ip.v === 6 ? 'hop limit' : 'TTL'} de ce paquet ?`, values: [correct, ...wrong], why: `Le champ ${d.ip.v === 6 ? 'hop limit' : 'TTL'} vaut ${correct}.` }
+        : { q: `${where}: what is the ${d.ip.v === 6 ? 'hop limit' : 'TTL'} of this packet?`, values: [correct, ...wrong], why: `The ${d.ip.v === 6 ? 'hop limit' : 'TTL'} field is ${correct}.` };
     } else if (kind === 2 && d.ip) {
       const correct = d.ip.src;
       const wrong = distract(correct, packets.map((p) => p.ip && p.ip.src).filter(Boolean), 3);
-      if (wrong.length >= 2) q = { q: `${where}: which address sent it?`, values: [correct, ...wrong], why: `Source address is ${correct}, destination is ${d.ip.dst}.` };
+      if (wrong.length >= 2) {
+        q = fr
+          ? { q: `${where} : quelle adresse l'a envoyé ?`, values: [correct, ...wrong], why: `L'adresse source est ${correct}, la destination est ${d.ip.dst}.` }
+          : { q: `${where}: which address sent it?`, values: [correct, ...wrong], why: `Source address is ${correct}, destination is ${d.ip.dst}.` };
+      }
     }
     if (q && q.values.length >= 3) {
       const shuffled = shuffle(q.values.map((v, i) => ({ v, ok: i === 0 })), rng);
-      out.push({ q: q.q, opts: shuffled.map((x) => String(x.v)), a: shuffled.findIndex((x) => x.ok), why: q.why, topic: 'Packet', ref: { sample: d.sampleId, index: d.index } });
+      out.push({ q: q.q, opts: shuffled.map((x) => String(x.v)), a: shuffled.findIndex((x) => x.ok), why: q.why, topic: fr ? 'Paquet' : 'Packet', ref: { sample: d.sampleId, index: d.index } });
     }
   }
   return out;

@@ -1,5 +1,6 @@
 import { h, svg, toast, download } from './dom.js';
 import { banner } from './art.js';
+import { t } from './i18n.js';
 import { Lab, TYPES, isL2, ifaceUp } from './net.js';
 import { createCli, hostExec, genRunning, importConfig, exportLab, importLab, SHORT, reloadDevice } from './cli.js';
 import { PRESETS, buildPreset, goalStatus, cliFor } from './labs.js';
@@ -27,7 +28,7 @@ export function createSim(app) {
   }
 
   // ---- elements ----
-  const svgEl = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'sim-svg', role: 'img', 'aria-label': 'Network diagram. Drag devices to move them.' });
+  const svgEl = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'sim-svg', role: 'img', 'aria-label': t('Network diagram. Drag devices to move them.') });
   const cableLayer = svg('g'), devLayer = svg('g'), animLayer = svg('g', { 'pointer-events': 'none' });
   svgEl.append(iconDefs('ic'), cableLayer, devLayer, animLayer);
   const hint = h('div', { class: 'sim-hint' });

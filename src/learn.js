@@ -1,5 +1,7 @@
 import { h, svg } from './dom.js';
 import { LESSONS } from './lessons.js';
+import { tf, t } from './i18n.js';
+import { locLesson } from './content.js';
 
 export function createLearn(app) {
   const st = { lesson: LESSONS[0], idx: -1, playing: false, speed: 1, timer: null };
@@ -17,7 +19,7 @@ export function createLearn(app) {
   const intro = h('div', { class: 'intro' });
   const take = h('div', { class: 'take', hidden: true });
   const el = h('section', { id: 'view-lessons', class: 'sub', hidden: true },
-    h('div', { class: 'learn-grid' }, list, h('div', { class: 'lesson' }, intro, h('div', { class: 'toolbar' }, prev, playBtn, next, restart, h('span', { class: 'sp' }), h('label', { class: 'inl' }, 'Speed ', speed)), stateRow, stage, caption, take)));
+    h('div', { class: 'learn-grid' }, list, h('div', { class: 'lesson' }, intro, h('div', { class: 'toolbar' }, prev, playBtn, next, restart, h('span', { class: 'sp' }), h('label', { class: 'inl' }, t('Speed') + ' ', speed)), stateRow, stage, caption, take)));
 
   function stateAt(i) {
     const s = { ...(st.lesson.states || {}) };
@@ -25,12 +27,12 @@ export function createLearn(app) {
     return s;
   }
   function draw() {
-    const L = st.lesson, n = L.actors.length;
+    const L = locLesson(st.lesson), n = L.actors.length;
     const W = 720, colW = W / n, top = 56, rowH = 58;
     const Hh = top + L.steps.length * rowH + 20;
     const x = (i) => colW * i + colW / 2;
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const root = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, class: 'seq', role: 'img', 'aria-label': `Sequence diagram: ${L.title}` });
+    const root = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, class: 'seq', role: 'img', 'aria-label': tf('Sequence diagram: {0}', L.title) });
     root.append(svg('defs', null, svg('marker', { id: 'ah', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }, svg('path', { d: 'M0 0L10 5L0 10z', class: 'arrowhead' }))));
     L.actors.forEach((a, i) => {
       root.append(svg('line', { x1: x(i), y1: 40, x2: x(i), y2: Hh - 8, class: 'life' }));
@@ -55,7 +57,7 @@ export function createLearn(app) {
     const cur = st.idx >= 0 ? L.steps[st.idx] : null;
     caption.textContent = '';
     if (cur) {
-      caption.append(h('div', { class: 'cap-step', text: `Step ${st.idx + 1} of ${L.steps.length}: ${cur.label}` }), h('p', { text: cur.text }));
+      caption.append(h('div', { class: 'cap-step', text: tf('Step {0} of {1}: {2}', st.idx + 1, L.steps.length, cur.label) }), h('p', { text: cur.text }));
       if (cur.sample) caption.append(h('button', { class: 'btn small', 'data-open-packet': '1', text: 'Open the real packet', onclick: () => app.openSample(cur.sample[0], cur.sample[1]) }));
     } else caption.append(h('p', { class: 'fine', text: 'Press Play, or step through with Next.' }));
     stateRow.textContent = '';
@@ -64,13 +66,13 @@ export function createLearn(app) {
       for (const a of L.actors) if (s[a]) stateRow.append(h('span', { class: 'chip' }, h('b', { text: a + ': ' }), s[a]));
     }
     take.hidden = st.idx < L.steps.length - 1;
-    take.textContent = L.takeaway ? 'Takeaway: ' + L.takeaway : '';
+    take.textContent = L.takeaway ? tf('Takeaway: {0}', L.takeaway) : '';
     prev.disabled = st.idx < 0;
     next.disabled = st.idx >= L.steps.length - 1;
-    playBtn.textContent = st.playing ? '⏸ Pause' : st.idx >= L.steps.length - 1 ? '↺ Replay' : '▶ Play';
+    playBtn.textContent = st.playing ? t('⏸ Pause') : st.idx >= L.steps.length - 1 ? t('↺ Replay') : t('▶ Play');
   }
   function go(i) { st.idx = Math.max(-1, Math.min(st.lesson.steps.length - 1, i)); draw(); }
-  function stop() { st.playing = false; clearTimeout(st.timer); playBtn.textContent = '▶ Play'; }
+  function stop() { st.playing = false; clearTimeout(st.timer); playBtn.textContent = t('▶ Play'); }
   function schedule() {
     st.timer = setTimeout(() => {
       if (!st.playing) return;
@@ -91,11 +93,11 @@ export function createLearn(app) {
     stop();
     st.lesson = LESSONS.find((l) => l.id === id);
     st.idx = -1;
-    intro.textContent = st.lesson.intro;
+    intro.textContent = locLesson(st.lesson).intro;
     [...list.children].forEach((b) => { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-selected', String(b.dataset.id === id)); });
     draw();
   }
-  LESSONS.forEach((l) => list.append(h('button', { class: 'lesson-btn', role: 'tab', 'data-id': l.id, onclick: () => pick(l.id) }, h('span', { class: 'ic', text: l.icon }), l.title)));
+  LESSONS.forEach((l) => list.append(h('button', { class: 'lesson-btn', role: 'tab', 'data-id': l.id, onclick: () => pick(l.id) }, h('span', { class: 'ic', text: l.icon }), locLesson(l).title)));
   pick(LESSONS[0].id);
   return { el, pick, stop };
 }

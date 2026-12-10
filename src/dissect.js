@@ -3,6 +3,8 @@
 // level analysis lives in flows.js.
 import { u16, u32, u24, ipv4, ipv6, mac, text, checksum, hexStr } from './util.js';
 import * as N from './names.js';
+import { lang, t as tr } from './i18n.js';
+import { locLabel } from './lang/fr-fields.js';
 
 export const KNOWN_FIELDS = new Set();
 
@@ -12,7 +14,8 @@ function reg(X, key, val) {
   (X.fields[key] || (X.fields[key] = [])).push(val);
 }
 function add(X, parent, label, o, n, key, val) {
-  const node = { l: label, o, n, k: key || null, v: val, c: null };
+  const shown = lang() === 'fr' ? locLabel(label) : label;
+  const node = { l: shown, o, n, k: key || null, v: val, c: null };
   (parent.c || (parent.c = [])).push(node);
   reg(X, key, val);
   return node;
@@ -92,7 +95,7 @@ function need(o, n, end) { if (o + n > end) throw new Error('short'); }
 function ethernet(X, o, end) {
   const b = X.b;
   need(o, 14, end);
-  const n = layer(X, 'eth', `Ethernet II, Src: ${mac(b, o + 6)}, Dst: ${mac(b, o)}`, o, end - o);
+  const n = layer(X, 'eth', `${tr('Ethernet II')}, Src: ${mac(b, o + 6)}, Dst: ${mac(b, o)}`, o, end - o);
   add(X, n, `Destination: ${mac(b, o)}`, o, 6, 'eth.dst', mac(b, o));
   add(X, n, `Source: ${mac(b, o + 6)}`, o + 6, 6, 'eth.src', mac(b, o + 6));
   reg(X, 'eth.addr', mac(b, o)); reg(X, 'eth.addr', mac(b, o + 6));
@@ -167,7 +170,7 @@ function ipv4Layer(X, o, end) {
   const ipEnd = Math.min(end, total >= ihl ? o + total : end);
   if (total < ihl) X.errors.push(`IPv4 total length ${total} is smaller than header length ${ihl}`);
   if (o + total > end) { X.truncated = true; X.errors.push('Captured data is shorter than the IP total length (packet truncated by snaplen)'); }
-  const n = layer(X, 'ip', `Internet Protocol Version 4, Src: ${src}, Dst: ${dst}`, o, ipEnd - o);
+  const n = layer(X, 'ip', `${tr('Internet Protocol Version 4')}, Src: ${src}, Dst: ${dst}`, o, ipEnd - o);
   add(X, n, `${bitRow(ver, 0xf, 4)} .... = Version: 4`, o, 1, 'ip.version', 4);
   add(X, n, `.... ${bitRow(ihl / 4, 0xf, 4)} = Header Length: ${ihl} bytes (${ihl / 4})`, o, 1, 'ip.hdr_len', ihl);
   const dscp = b[o + 1] >> 2, ecn = b[o + 1] & 3;
@@ -217,7 +220,7 @@ function ipv6Layer(X, o, end) {
   const src = ipv6(b, o + 8), dst = ipv6(b, o + 24);
   const ipEnd = Math.min(end, o + 40 + plen);
   if (o + 40 + plen > end) { X.truncated = true; X.errors.push('Captured data is shorter than the IPv6 payload length'); }
-  const n = layer(X, 'ipv6', `Internet Protocol Version 6, Src: ${src}, Dst: ${dst}`, o, ipEnd - o);
+  const n = layer(X, 'ipv6', `${tr('Internet Protocol Version 6')}, Src: ${src}, Dst: ${dst}`, o, ipEnd - o);
   add(X, n, `0110 .... = Version: 6`, o, 1, 'ipv6.version', 6);
   add(X, n, `Traffic Class: ${hx(tc, 2)}`, o, 2, 'ipv6.tclass', tc);
   add(X, n, `Flow Label: ${hx(flow, 5)}`, o + 1, 3, 'ipv6.flow', flow);
@@ -352,7 +355,7 @@ function udpLayer(X, o, end, ip) {
   const b = X.b;
   need(o, 8, end);
   const sp = u16(b, o), dp = u16(b, o + 2), len = u16(b, o + 4), cs = u16(b, o + 6);
-  const n = layer(X, 'udp', `User Datagram Protocol, Src Port: ${sp}, Dst Port: ${dp}`, o, end - o);
+  const n = layer(X, 'udp', `${tr('User Datagram Protocol')}, Src Port: ${sp}, Dst Port: ${dp}`, o, end - o);
   add(X, n, `Source Port: ${portLabel(sp)}`, o, 2, 'udp.srcport', sp);
   add(X, n, `Destination Port: ${portLabel(dp)}`, o + 2, 2, 'udp.dstport', dp);
   reg(X, 'udp.port', sp); reg(X, 'udp.port', dp);
@@ -391,7 +394,7 @@ function tcpLayer(X, o, end, ip) {
   if (hl < 20) throw new Error(`TCP header length ${hl} is below the minimum of 20`);
   need(o, hl, end);
   const plen = end - o - hl;
-  const n = layer(X, 'tcp', `Transmission Control Protocol, Src Port: ${sp}, Dst Port: ${dp}, Seq: ${seq}, Len: ${plen}`, o, end - o);
+  const n = layer(X, 'tcp', `${tr('Transmission Control Protocol')}, Src Port: ${sp}, Dst Port: ${dp}, Seq: ${seq}, Len: ${plen}`, o, end - o);
   add(X, n, `Source Port: ${portLabel(sp)}`, o, 2, 'tcp.srcport', sp);
   add(X, n, `Destination Port: ${portLabel(dp)}`, o + 2, 2, 'tcp.dstport', dp);
   reg(X, 'tcp.port', sp); reg(X, 'tcp.port', dp);
@@ -536,7 +539,7 @@ function dnsLayer(X, o, end, tcp) {
   const b = X.b;
   const base = tcp ? o + 2 : o;
   need(base, 12, end);
-  const n = layer(X, 'dns', 'Domain Name System', o, end - o);
+  const n = layer(X, 'dns', tr('Domain Name System'), o, end - o);
   X.appProto = 'DNS';
   if (tcp) add(X, n, `Length: ${u16(b, o)}`, o, 2, null);
   o = base;

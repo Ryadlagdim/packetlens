@@ -9,10 +9,12 @@ import { createSim } from './simview.js';
 import { getSamples } from './samples.js';
 import { analyzeCapture } from './flows.js';
 import { modal } from './dom.js';
+import { init as initLang, lang, setLang, t } from './i18n.js';
 
 const TABS = [['analyze', 'Analyze', 'Open a capture file and look inside every packet'], ['sim', 'Simulator', 'Build a small virtual network and type router and switch commands'], ['build', 'Build', 'Create your own packet field by field'], ['learn', 'Learn', 'Read about network protocols, with charts and animations'], ['quiz', 'Quiz', 'Test what you know']];
 
 function boot() {
+  initLang();
   const app = {};
   const root = document.getElementById('app');
   const analyze = createAnalyze(app);
@@ -84,8 +86,16 @@ function boot() {
       h('p', { class: 'fine', text: 'You can open this again from "Help & limits".' })));
     try { localStorage.setItem('pl_welcomed', '1'); } catch (e) { /* private mode */ }
   };
+  function langSwitch() {
+    return h('div', { class: 'langsw', role: 'group', 'aria-label': 'Language' },
+      ...['fr', 'en'].map((l) => h('button', {
+        class: 'langbtn' + (lang() === l ? ' on' : ''), 'data-lang': l, type: 'button',
+        'aria-pressed': String(lang() === l), title: l === 'fr' ? 'Passer en français' : 'Switch to English',
+        onclick: () => { if (lang() !== l) setLang(l); }, text: l.toUpperCase(),
+      })));
+  }
   app.welcome = welcome;
-  root.append(h('header', { class: 'top' }, h('div', { class: 'brand' }, h('span', { class: 'logo', text: '◈' }), h('div', null, h('h1', { text: 'PacketLens' }), h('div', { class: 'tag', text: 'See inside network packets, and learn how they work' }))), nav, h('button', { class: 'btn ghost', id: 'help-btn', title: 'Start guide, what this tool can and cannot do', onclick: help, text: 'Help & limits' }), createGlobalSearch(app).el),
+  root.append(h('header', { class: 'top' }, h('div', { class: 'brand' }, h('span', { class: 'logo', text: '◈' }), h('div', null, h('h1', { text: 'PacketLens' }), h('div', { class: 'tag', text: 'See inside network packets, and learn how they work' }))), nav, langSwitch(), h('button', { class: 'btn ghost', id: 'help-btn', title: 'Start guide, what this tool can and cannot do', onclick: help, text: 'Help & limits' }), createGlobalSearch(app).el),
     h('main', null, analyze.el, sim.el, build.el, learn.el, quiz.el),
     h('footer', null, 'Runs entirely in your browser. No data leaves your device.'));
   const hadHash = !!location.hash.slice(1);

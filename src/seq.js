@@ -1,5 +1,22 @@
 // Reusable animated sequence diagram with Play / Back / Next, used by the protocol library.
 import { h, svg } from './dom.js';
+import { t, tf } from './i18n.js';
+
+
+// Device labels on the diagram: keep the technical name, translate the plain words.
+const ACTOR_WORDS = {
+  Server: 'Serveur', Client: 'Client', Host: 'Hôte', Gateway: 'Passerelle', Router: 'Routeur',
+  Switch: 'Switch', Phone: 'Téléphone', Browser: 'Navigateur', Sensor: 'Capteur', Broker: 'Courtier',
+  Dashboard: 'Tableau de bord', Publisher: 'Éditeur', Consumer: 'Consommateur', Collector: 'Collecteur',
+  Device: 'Appareil', Controller: 'Automate', Neighbor: 'Voisin', Viewer: 'Client', Caller: 'Appelant',
+  Callee: 'Appelé', Sender: 'Émetteur', Receiver: 'Récepteur', Manager: 'Gestionnaire', Exporter: 'Exportateur',
+  VM: 'VM', VTEP: 'VTEP', Root: 'racine', Backup: 'secours', Master: 'maître', New: 'Nouvel', Everyone: 'Tous',
+  Mail: 'Messagerie', app: 'app', concentrator: 'concentrateur', Access: 'Accès', point: 'point',
+};
+function actorLabel(a) {
+  if (lang() !== 'fr') return a;
+  return a.split(' ').map((w) => ACTOR_WORDS[w] || w).join(' ');
+}
 
 export function createSeq(opts = {}) {
   const st = { flow: null, idx: -1, playing: false, speed: 1, timer: null };
@@ -11,7 +28,7 @@ export function createSeq(opts = {}) {
   const restart = h('button', { class: 'btn ghost', onclick: () => { stop(); go(-1); }, text: '↺ Restart' });
   const speed = h('select', { 'aria-label': 'Animation speed', onchange: (e) => { st.speed = Number(e.target.value); } },
     h('option', { value: '0.5', text: 'Slow' }), h('option', { value: '1', text: 'Normal', selected: true }), h('option', { value: '2', text: 'Fast' }));
-  const el = h('div', { class: 'seqbox' }, h('div', { class: 'toolbar' }, prev, play, next, restart, h('span', { class: 'sp' }), h('label', { class: 'inl' }, 'Speed ', speed)), stage, caption);
+  const el = h('div', { class: 'seqbox' }, h('div', { class: 'toolbar' }, prev, play, next, restart, h('span', { class: 'sp' }), h('label', { class: 'inl' }, t('Speed') + ' ', speed)), stage, caption);
 
   function draw() {
     const F = st.flow, n = F.actors.length;
@@ -19,9 +36,9 @@ export function createSeq(opts = {}) {
     const Hh = top + F.steps.length * rowH + 16;
     const x = (i) => colW * i + colW / 2;
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const root = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, class: 'seq', role: 'img', 'aria-label': 'Message sequence diagram' });
+    const root = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, class: 'seq', role: 'img', 'aria-label': t('Message sequence diagram') });
     root.append(svg('defs', null, svg('marker', { id: 'ah2', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }, svg('path', { d: 'M0 0L10 5L0 10z', class: 'arrowhead' }))));
-    F.actors.forEach((a, i) => {
+    F.actors.map(actorLabel).forEach((a, i) => {
       root.append(svg('line', { x1: x(i), y1: 44, x2: x(i), y2: Hh - 6, class: 'life' }));
       const cut = a.length > 18 ? (a.lastIndexOf(' ', 18) > 0 ? a.lastIndexOf(' ', 18) : 18) : -1;
       const lines = cut > 0 ? [a.slice(0, cut), a.slice(cut).trim()] : [a];
@@ -49,11 +66,11 @@ export function createSeq(opts = {}) {
     stage.append(root);
     caption.textContent = '';
     const cur = st.idx >= 0 ? F.steps[st.idx] : null;
-    if (cur) caption.append(h('div', { class: 'cap-step', text: `Step ${st.idx + 1} of ${F.steps.length}: ${cur.label}` }), h('p', { text: cur.text }));
+    if (cur) caption.append(h('div', { class: 'cap-step', text: tf('Step {0} of {1}: {2}', st.idx + 1, F.steps.length, cur.label) }), h('p', { text: cur.text }));
     else caption.append(h('p', { class: 'fine', text: 'Press Play to watch the messages, or step through with Next.' }));
     prev.disabled = st.idx < 0;
     next.disabled = st.idx >= F.steps.length - 1;
-    play.textContent = st.playing ? '⏸ Pause' : st.idx >= F.steps.length - 1 && st.idx >= 0 ? '↺ Replay' : '▶ Play';
+    play.textContent = t(st.playing ? '⏸ Pause' : st.idx >= F.steps.length - 1 && st.idx >= 0 ? '↺ Replay' : '▶ Play');
     if (opts.onStep) opts.onStep(st.idx);
   }
   function go(i) { st.idx = Math.max(-1, Math.min(st.flow.steps.length - 1, i)); draw(); }

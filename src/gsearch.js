@@ -2,6 +2,8 @@
 import { h } from './dom.js';
 import { PROTOCOLS, CATS, CAT_LABEL } from './proto/index.js';
 import { LESSONS } from './lessons.js';
+import { locLesson } from './content.js';
+import { tf } from './i18n.js';
 import { protoBadge, badge, mini } from './art.js';
 
 const CHARTS = [['Where protocols live', 'layer map osi tcp/ip stack'], ['Round trips until the page starts arriving', 'latency handshake speed http3 quic'], ['Header bytes per layer', 'header size smallest'], ['Overhead of a whole packet', 'overhead payload efficiency'], ['Port numbers', 'ports well-known registered dynamic'], ['When were these protocols created', 'timeline history decade year'], ['What is in the library', 'composition categories count']];
@@ -53,7 +55,7 @@ export function buildIndex() {
   const items = [];
   const add = (o) => { o.nameN = norm(o.title); o.titleWords = words(o.title + ' ' + (o.id || '')); o.keyWords = words(o.keys); o.hay = norm(o.title + ' ' + o.sub + ' ' + o.keys); items.push(o); };
   PROTOCOLS.forEach((p) => add({ type: 'protocol', id: p.id, title: p.name, sub: p.full, keys: [p.sum, p.port, p.rfc, CAT_LABEL[p.cat], p.cat, ...(p.facts || []).flat()].join(' '), cat: p.cat, p }));
-  LESSONS.forEach((l) => add({ type: 'lesson', id: l.id, title: l.title, sub: 'Step-by-step animated lesson', keys: 'lesson animation steps ' + l.id, l }));
+  LESSONS.forEach((l) => add({ type: 'lesson', id: l.id, title: locLesson(l).title, sub: 'Step-by-step animated lesson', keys: 'lesson animation steps ' + l.id, l }));
   CHARTS.forEach((c) => add({ type: 'chart', id: c[0], title: c[0], sub: 'Chart', keys: c[1] }));
   TOOLS.forEach((t) => add({ type: 'tool', id: t[0], title: t[1], sub: t[2], keys: t[3] }));
   return items;
@@ -102,7 +104,7 @@ export function createGlobalSearch(app) {
     shown.forEach((it, i) => list.append(h('div', { class: 'gs-item' + (i === 0 ? ' on' : ''), role: 'option', id: 'gs-o' + i, 'data-type': it.type, 'data-id': it.id, 'aria-selected': String(i === 0), onmousedown: (e) => { e.preventDefault(); go(it); }, onmousemove: () => mark(i) },
       icon(it), h('div', { class: 'gs-t' }, h('b', { text: it.title }), h('span', { text: it.type === 'protocol' ? it.sub + ' · ' + it.p.port : it.sub })), h('span', { class: 'gs-pill', text: TYPE_LABEL[it.type] }))));
     if (!shown.length) list.append(h('div', { class: 'gs-none', text: 'Nothing found. Try fewer letters, a port number like 443, or clear the filters.' }));
-    if (st.total > shown.length && (st.type === 'all' || st.type === 'protocol')) list.append(h('button', { class: 'gs-more', type: 'button', onmousedown: (e) => { e.preventDefault(); app.openLibrary(st.cat, st.q); close(); }, text: `See all ${st.total} in the library` }));
+    if (st.total > shown.length && (st.type === 'all' || st.type === 'protocol')) list.append(h('button', { class: 'gs-more', type: 'button', onmousedown: (e) => { e.preventDefault(); app.openLibrary(st.cat, st.q); close(); }, text: tf('See all {0} in the library', st.total) }));
     list.hidden = false; input.setAttribute('aria-expanded', 'true');
   }
   function open() { list.hidden = false; }
