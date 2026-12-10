@@ -70,7 +70,7 @@ legend{font-weight:700;color:var(--mut);font-size:.82rem;padding:0 6px}
 .learn-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px}
 .lesson-list{display:flex;flex-direction:column;gap:6px}
 .lesson-btn{text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:44px}
-.lesson-btn.on{border-color:var(--acc);background:var(--panel2)}.lesson-btn .ic{font-size:1.2rem}
+.lesson-btn.on{border-color:var(--acc);background:var(--panel2)}.lesson-btn .ic{font-size:1.2rem;display:inline-flex;align-items:center;flex:0 0 auto}
 .lesson{display:flex;flex-direction:column;gap:10px;min-width:0}.intro{color:var(--mut)}
 .stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;overflow-x:auto}
 .seq{width:100%;min-width:0;height:auto;display:block}

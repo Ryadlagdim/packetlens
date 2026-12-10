@@ -67,7 +67,7 @@ export function createSeq(opts = {}) {
     caption.textContent = '';
     const cur = st.idx >= 0 ? F.steps[st.idx] : null;
     if (cur) caption.append(h('div', { class: 'cap-step', text: tf('Step {0} of {1}: {2}', st.idx + 1, F.steps.length, cur.label) }), h('p', { text: cur.text }));
-    else caption.append(h('p', { class: 'fine', text: 'Press Play to watch the messages, or step through with Next.' }));
+    else caption.append(h('p', { class: 'fine', text: t('Press Play to watch the messages, or step through with Next.') }));
     prev.disabled = st.idx < 0;
     next.disabled = st.idx >= F.steps.length - 1;
     play.textContent = t(st.playing ? '⏸ Pause' : st.idx >= F.steps.length - 1 && st.idx >= 0 ? '↺ Replay' : '▶ Play');

@@ -9,21 +9,12 @@ const KEY = 'pl_lang';
 
 let current = 'en';
 
-// Follow the browser language. French when the browser says nothing useful.
+// French for every visitor, whatever the browser says. A saved choice always
+// wins, and the EN button is the explicit way to switch.
 export function detect() {
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
   if (saved === 'fr' || saved === 'en') return saved;
-  let tags = [];
-  try {
-    if (navigator.languages && navigator.languages.length) tags = [...navigator.languages];
-    else if (navigator.language) tags = [navigator.language];
-  } catch (e) { /* ignore */ }
-  for (const tag of tags) {
-    const low = String(tag).toLowerCase();
-    if (low.startsWith('fr')) return 'fr';
-    if (low.startsWith('en')) return 'en';
-  }
   return 'fr';
 }
 

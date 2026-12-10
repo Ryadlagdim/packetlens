@@ -8,6 +8,7 @@ import { analyzeCapture, protocolStats, conversationTable, ioGraph, followStream
 import { parseCapture, writePcap } from './pcap.js';
 import { parseHexText } from './util.js';
 import { getSamples } from './samples.js';
+import { t } from './i18n.js';
 
 const MAX_ROWS = 3000;
 const rowClass = (d) => {
@@ -147,7 +148,7 @@ export function createAnalyze(app) {
   }
   function pasteHex() {
     const ta = h('textarea', { rows: '10', 'aria-label': 'Packet bytes in hex', placeholder: '00 11 22 33 44 55 66 77 88 99 aa bb 08 00 45 00 ...', class: 'hexta' });
-    const lt = h('select', { 'aria-label': 'Link type' }, h('option', { value: '1', text: 'Starts with an Ethernet header' }), h('option', { value: '101', text: 'Starts with an IPv4 or IPv6 header' }));
+    const lt = h('select', { 'aria-label': 'Link type' }, h('option', { value: '1', text: t('Starts with an Ethernet header') }), h('option', { value: '101', text: t('Starts with an IPv4 or IPv6 header') }));
     const msg = h('div', { class: 'filter-msg' });
     const go = h('button', { class: 'btn primary', text: 'Dissect', onclick: () => {
       try {
@@ -182,7 +183,7 @@ export function createAnalyze(app) {
       h('h3', { text: 'Conversations (click to filter)' }),
       conv.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ...['Type', 'Endpoint A', 'Endpoint B', 'Packets', 'Bytes', 'Duration'].map((x) => h('th', { text: x })))),
         h('tbody', null, ...conv.map((c) => h('tr', { class: 'click', tabindex: '0', onclick: () => { setFilter(`${c.proto.toLowerCase()}.stream == ${c.id}`, true); mm.close(); }, onkeydown: (e) => { if (e.key === 'Enter') e.target.click(); } },
-          h('td', { text: `${c.proto} #${c.id}` }), h('td', { text: c.a }), h('td', { text: c.b }), h('td', { text: c.packets }), h('td', { text: c.bytes }), h('td', { text: c.duration.toFixed(3) + ' s' }))))) : h('p', { text: 'No TCP or UDP conversations in this capture.' }),
+          h('td', { text: `${c.proto} #${c.id}` }), h('td', { text: c.a }), h('td', { text: c.b }), h('td', { text: c.packets }), h('td', { text: c.bytes }), h('td', { text: c.duration.toFixed(3) + ' s' }))))) : h('p', { text: t('No TCP or UDP conversations in this capture.') }),
       h('h3', { text: 'Packets over time' }), g);
     const mm = modal('Statistics', body, { wide: true });
   }

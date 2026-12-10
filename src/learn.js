@@ -2,6 +2,7 @@ import { h, svg } from './dom.js';
 import { LESSONS } from './lessons.js';
 import { tf, t } from './i18n.js';
 import { locLesson } from './content.js';
+import { mini } from './art.js';
 
 export function createLearn(app) {
   const st = { lesson: LESSONS[0], idx: -1, playing: false, speed: 1, timer: null };
@@ -59,7 +60,7 @@ export function createLearn(app) {
     if (cur) {
       caption.append(h('div', { class: 'cap-step', text: tf('Step {0} of {1}: {2}', st.idx + 1, L.steps.length, cur.label) }), h('p', { text: cur.text }));
       if (cur.sample) caption.append(h('button', { class: 'btn small', 'data-open-packet': '1', text: 'Open the real packet', onclick: () => app.openSample(cur.sample[0], cur.sample[1]) }));
-    } else caption.append(h('p', { class: 'fine', text: 'Press Play, or step through with Next.' }));
+    } else caption.append(h('p', { class: 'fine', text: t('Press Play, or step through with Next.') }));
     stateRow.textContent = '';
     if (L.states) {
       const s = stateAt(st.idx);
@@ -97,7 +98,7 @@ export function createLearn(app) {
     [...list.children].forEach((b) => { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-selected', String(b.dataset.id === id)); });
     draw();
   }
-  LESSONS.forEach((l) => list.append(h('button', { class: 'lesson-btn', role: 'tab', 'data-id': l.id, onclick: () => pick(l.id) }, h('span', { class: 'ic', text: l.icon }), locLesson(l).title)));
+  LESSONS.forEach((l) => list.append(h('button', { class: 'lesson-btn', role: 'tab', 'data-id': l.id, onclick: () => pick(l.id) }, h('span', { class: 'ic' }, mini(l.icon, '#34d399', 18)), locLesson(l).title)));
   pick(LESSONS[0].id);
   return { el, pick, stop };
 }

@@ -2,7 +2,7 @@
 // packet in the built-in samples so learners can open the real bytes.
 export const LESSONS = [
   {
-    id: 'tcp-handshake', title: 'TCP three-way handshake', icon: '🤝',
+    id: 'tcp-handshake', title: 'TCP three-way handshake', icon: 'arrows',
     intro: 'Before any data flows, TCP makes both sides agree on starting sequence numbers. It takes three packets.',
     actors: ['Client', 'Server'],
     states: { Client: 'CLOSED', Server: 'LISTEN' },
@@ -14,7 +14,7 @@ export const LESSONS = [
     takeaway: 'Why three packets? Each side must send its own number and have it acknowledged. The middle packet does double duty (SYN + ACK).',
   },
   {
-    id: 'tcp-close', title: 'TCP connection teardown', icon: '👋',
+    id: 'tcp-close', title: 'TCP connection teardown', icon: 'split',
     intro: 'Each direction of a TCP connection is closed separately with a FIN. That is why closing normally takes four packets (or three when the second FIN rides along with an ACK).',
     actors: ['Client', 'Server'],
     states: { Client: 'ESTABLISHED', Server: 'ESTABLISHED' },
@@ -26,7 +26,7 @@ export const LESSONS = [
     takeaway: 'A RST instead of a FIN is an abrupt close: it tears the connection down at once, with no acknowledgements.',
   },
   {
-    id: 'dns', title: 'DNS: resolving a name', icon: '📖',
+    id: 'dns', title: 'DNS: resolving a name', icon: 'book',
     intro: 'Your computer asks a recursive resolver, which walks down the DNS hierarchy on its behalf: root, then top-level domain, then the domain\'s own name server.',
     actors: ['Your device', 'Resolver', 'Root', '.com TLD', 'example.com NS'],
     steps: [
@@ -42,7 +42,7 @@ export const LESSONS = [
     takeaway: 'Only the first and last messages are visible on your own network. The middle steps happen between the resolver and the internet.',
   },
   {
-    id: 'tls13', title: 'TLS 1.3 handshake', icon: '🔐',
+    id: 'tls13', title: 'TLS 1.3 handshake', icon: 'lock',
     intro: 'TLS 1.3 sets up an encrypted channel in one round trip. After the Server Hello, everything is encrypted, including the certificate.',
     actors: ['Client', 'Server'],
     steps: [
@@ -55,7 +55,7 @@ export const LESSONS = [
     takeaway: 'TLS 1.2 needs two round trips and shows the certificate in clear text. TLS 1.3 needs one and hides it.',
   },
   {
-    id: 'arp', title: 'ARP: IP address to MAC address', icon: '📡',
+    id: 'arp', title: 'ARP: IP address to MAC address', icon: 'wifi',
     intro: 'On an Ethernet network frames are delivered by MAC address. ARP is how a host learns the MAC address that goes with an IPv4 address on its own subnet.',
     actors: ['Host A 192.168.1.10', 'Everyone on the LAN', 'Gateway 192.168.1.1'],
     steps: [
@@ -66,7 +66,7 @@ export const LESSONS = [
     takeaway: 'ARP has no authentication: any host can claim any address. That is the basis of ARP spoofing. IPv6 replaces ARP with Neighbor Discovery.',
   },
   {
-    id: 'dhcp', title: 'DHCP: DORA', icon: '🏷️',
+    id: 'dhcp', title: 'DHCP: DORA', icon: 'tag',
     intro: 'A device that has just joined a network has no IP address. DHCP lets it ask for one with four messages.',
     actors: ['New device', 'DHCP server'],
     steps: [

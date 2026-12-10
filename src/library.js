@@ -30,7 +30,7 @@ export function headerSvg(fields) {
   const rows = layoutHeader(fields);
   const W = 32 * BW, top = 22;
   const total = rows.reduce((a, r) => a + (r[0].tall ? 2 : 1), 0);
-  const root = svg('svg', { viewBox: `0 0 ${W + 2} ${top + total * RH + 4}`, class: 'hdrsvg', role: 'img', 'aria-label': 'Header layout, 32 bits per row' });
+  const root = svg('svg', { viewBox: `0 0 ${W + 2} ${top + total * RH + 4}`, class: 'hdrsvg', role: 'img', 'aria-label': tr('Header layout, 32 bits per row') });
   for (const b of [0, 8, 16, 24, 31]) root.append(svg('text', { x: 1 + b * BW + (b === 31 ? BW : 0), y: 12, class: 'axis', 'text-anchor': b === 31 ? 'end' : 'start' }, String(b)));
   let y = top;
   rows.forEach((r, ri) => {
@@ -65,7 +65,7 @@ export function headerSvg(fields) {
 export function packetBar(p) {
   const stack = p.stack.map((n) => ({ name: n.replace('*', ''), on: n.startsWith('*') }));
   if (stack[0] && /^Ethernet/.test(stack[0].name)) stack.push({ name: 'FCS', on: false, small: true });
-  const bar = h('div', { class: 'pbar', role: 'img', 'aria-label': 'Packet layers: ' + stack.map((s) => s.name).join(', ') });
+  const bar = h('div', { class: 'pbar', role: 'img', 'aria-label': tr('Packet layers: ') + stack.map((s) => s.name).join(', ') });
   stack.forEach((s, i) => bar.append(h('div', { class: 'seg' + (s.on ? ' on' : '') + (s.small ? ' small' : '') + (/Payload|data|IP packet|Chunks|encrypted/i.test(s.name) ? ' pay' : ''), style: `--i:${i}`, title: s.name, text: s.name })));
   const wrap = h('div', { class: 'pbarwrap' }, bar, h('button', { class: 'btn small', onclick: () => { bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }, text: '↺ Replay' }));
   requestAnimationFrame(() => bar.classList.add('go'));

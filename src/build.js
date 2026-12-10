@@ -5,6 +5,7 @@ import * as C from './craft.js';
 import { analyzeCapture } from './flows.js';
 import { writePcap } from './pcap.js';
 import { hexStr, parseHexText } from './util.js';
+import { t } from './i18n.js';
 
 const PRESETS = {
   'tcp-syn': { label: 'TCP SYN (open a connection)', l3: 'ipv4', l4: 'tcp', flags: ['syn'], dport: 443, payloadKind: 'none' },
@@ -53,7 +54,7 @@ export function createBuild(app) {
   };
   const preset = select('preset', 'Start from', Object.entries(PRESETS).map(([k, v]) => [k, v.label]), 'tcp-syn');
   const outInfo = h('div', { class: 'build-info' });
-  const hexOut = h('textarea', { class: 'hexta', rows: '3', readonly: true, 'aria-label': 'Packet as hex' });
+  const hexOut = h('textarea', { class: 'hexta', rows: '3', readonly: true, 'aria-label': t('Packet as hex') });
   const importBtn = h('button', { class: 'btn', text: 'Load hex into form...', onclick: () => toast('Use Analyze > Paste hex to dissect any bytes') });
   let bytes = null;
 

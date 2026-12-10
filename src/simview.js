@@ -35,7 +35,7 @@ export function createSim(app) {
   const goalsEl = h('div', { class: 'goals' });
   const bottom = h('div', { class: 'sim-bottom' });
   const presetSel = h('select', { id: 'sim-preset', 'aria-label': 'Load an example lab', onchange: (e) => { const v = e.target.value; e.target.value = ''; if (v) { const b = buildPreset(v); setLab(b.lab, b.preset); save(); } } },
-    h('option', { value: '', text: 'Example labs…' }), ...PRESETS.map((p) => h('option', { value: p.id, text: p.title })));
+    h('option', { value: '', text: t('Example labs…') }), ...PRESETS.map((p) => h('option', { value: p.id, text: p.title })));
   const speedSel = h('select', { id: 'sim-speed', 'aria-label': 'Animation speed', onchange: (e) => { st.speed = Number(e.target.value); } },
     ...[['Animation: off', 0], ['0.5x', 0.5], ['1x', 1], ['2x', 2], ['4x', 4]].map(([t, v]) => h('option', { value: v, text: t, selected: v === 1 })));
   const toolBtns = {};
@@ -188,7 +188,7 @@ export function createSim(app) {
   function renderDevice(body) {
     const d = st.sel && st.lab.devices.get(st.sel);
     termOut = null; storageBox = null;
-    if (!d) { body.append(h('p', { class: 'fine', text: 'Click a device in the diagram to open its terminal, configuration and ports.' })); return; }
+    if (!d) { body.append(h('p', { class: 'fine', text: t('Click a device in the diagram to open its terminal, configuration and ports.') })); return; }
     body.append(h('div', { class: 'dev-head' }, h('strong', { text: d.name }), h('span', { class: 'meta', text: ` ${TYPES[d.type]}` }),
       h('span', { class: 'sp' }),
       h('button', { class: 'btn small', onclick: () => { const n = prompt('New device name', d.name); if (n && /^[\w.-]{1,24}$/.test(n)) { d.name = n; d.cfg.hostname = n; changed(); } } , text: 'Rename' }),
@@ -256,7 +256,7 @@ export function createSim(app) {
   function renderRack(body) {
     const lab = st.lab, devs = [...lab.devices.values()].filter((d) => ['router', 'switch', 'server'].includes(d.type));
     body.append(h('p', { class: 'note', text: 'Rack view: routers, switches and servers as rack-mounted front panels. LEDs show link state: green up, amber shut down, dark not cabled. Click a unit to open it.' }));
-    if (!devs.length) { body.append(h('p', { class: 'note', text: 'Add a router, switch or server to see it here.' })); return; }
+    if (!devs.length) { body.append(h('p', { class: 'note', text: t('Add a router, switch or server to see it here.') })); return; }
     const w = 380, total = devs.reduce((a, d) => a + (d.type === 'switch' ? 1 : 2), 0) + 1;
     const el = svg('svg', { viewBox: `0 0 ${w + 40} ${total * 28 + 24}`, class: 'rack-svg', role: 'img', 'aria-label': 'Rack view' });
     el.append(svg('rect', { x: 0, y: 0, width: w + 40, height: total * 28 + 24, rx: 6, fill: '#161b24', stroke: '#394152' }));
@@ -273,14 +273,14 @@ export function createSim(app) {
   }
   function renderCables(body) {
     const lab = st.lab, devs = [...lab.devices.values()];
-    if (devs.length < 2) { body.append(h('p', { class: 'fine', text: 'Add at least two devices to connect them.' })); }
+    if (devs.length < 2) { body.append(h('p', { class: 'fine', text: t('Add at least two devices to connect them.') })); }
     else {
       const free = (id) => { const D = lab.devices.get(id); return D ? D.ifs.filter((i) => !i.parent && !lab.cableAt(D.id, i.name)) : []; };
       const sel = (id, label) => h('label', { class: 'fld' }, label, h('select', { id }, ...devs.map((d) => h('option', { value: d.id, text: d.name }))));
       const portSel = (id, label) => h('label', { class: 'fld' }, label, h('select', { id }));
       const sa = sel('cab-a', 'Device A'), pa = portSel('cab-pa', 'Port A'), sb = sel('cab-b', 'Device B'), pb = portSel('cab-pb', 'Port B');
       sb.querySelector('select').selectedIndex = Math.min(1, devs.length - 1);
-      const fill = () => { for (const [s, p] of [[sa, pa], [sb, pb]]) { const ps = free(s.querySelector('select').value); const sp = p.querySelector('select'); sp.textContent = ''; ps.forEach((i) => sp.append(h('option', { value: i.name, text: i.name }))); if (!ps.length) sp.append(h('option', { value: '', text: '(no free port)' })); } };
+      const fill = () => { for (const [s, p] of [[sa, pa], [sb, pb]]) { const ps = free(s.querySelector('select').value); const sp = p.querySelector('select'); sp.textContent = ''; ps.forEach((i) => sp.append(h('option', { value: i.name, text: i.name }))); if (!ps.length) sp.append(h('option', { value: '', text: t('(no free port)') })); } };
       sa.querySelector('select').onchange = fill; sb.querySelector('select').onchange = fill; fill();
       body.append(h('div', { class: 'form-grid' }, sa, pa, sb, pb), h('div', { class: 'toolbar' }, h('button', { class: 'btn small primary', id: 'cab-go', text: 'Connect', onclick: () => {
         const a = sa.querySelector('select').value, b = sb.querySelector('select').value, ia = pa.querySelector('select').value, ib = pb.querySelector('select').value;
@@ -288,7 +288,7 @@ export function createSim(app) {
         if (err) toast(err, 'err'); else changed(); } })));
     }
     const rows = lab.cables.map((c) => { const A = lab.devices.get(c.a.dev), B = lab.devices.get(c.b.dev); return h('tr', null, h('td', { text: `${A.name} ${c.a.if}` }), h('td', { text: `${B.name} ${c.b.if}` }), h('td', null, h('button', { class: 'btn small', text: 'Remove', onclick: () => { lab.disconnect(c.id); changed(); } }))); });
-    body.append(h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', { text: 'End A' }), h('th', { text: 'End B' }), h('th'))), h('tbody', null, rows.length ? rows : [h('tr', null, h('td', { colspan: '3', text: 'No cables yet' }))]))));
+    body.append(h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', { text: 'End A' }), h('th', { text: 'End B' }), h('th'))), h('tbody', null, rows.length ? rows : [h('tr', null, h('td', { colspan: '3', text: t('No cables yet') }))]))));
   }
   function framesTable() {
     const lab = st.lab, evs = lab.events.slice(-200);
@@ -307,7 +307,7 @@ export function createSim(app) {
   function renderFrames() { if (st.bottom === 'frames') renderBottom(); }
   function renderGuide(body) {
     const p = st.preset;
-    if (!p) { body.append(h('p', { class: 'fine', text: 'Pick an example lab from the toolbar for a guided exercise with goals and hints.' })); return; }
+    if (!p) { body.append(h('p', { class: 'fine', text: t('Pick an example lab from the toolbar for a guided exercise with goals and hints.') })); return; }
     body.append(h('h3', { text: p.title }), h('p', { text: p.intro }));
     if (p.hints.length) body.append(h('details', null, h('summary', { text: 'Hints' }), h('ol', null, p.hints.map((t) => h('li', { text: t })))));
   }

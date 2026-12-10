@@ -24,19 +24,12 @@ function withGlobals(env, fn) {
   return Promise.resolve(out).finally(restore);
 }
 
-test('browser language picks French, English, or French when unsure', async () => {
+test('French is the default for every visitor, whatever the browser says', async () => {
   const { detect } = await import('../src/i18n.js');
-  const cases = [
-    [['fr-FR', 'fr'], 'fr'],
-    [['fr'], 'fr'],
-    [['en-GB', 'en'], 'en'],
-    [['es-ES', 'es'], 'fr'],
-    [['de', 'fr-FR'], 'fr'],
-    [[], 'fr'],
-  ];
-  for (const [languages, want] of cases) {
-    await withGlobals({ navigator: { languages, language: languages[0] || '' } }, async () => {
-      assert.equal(detect(), want, 'languages ' + JSON.stringify(languages));
+  const cases = [['fr-FR', 'fr'], ['en-US', 'en'], ['en-GB', 'en'], ['es-ES', 'es'], [], ['de', 'fr-FR']];
+  for (const languages of cases) {
+    await withGlobals({ navigator: { languages, language: languages[0] || '' }, localStorage: { getItem: () => null, setItem: () => {} } }, async () => {
+      assert.equal(detect(), 'fr', 'languages ' + JSON.stringify(languages));
     });
   }
 });

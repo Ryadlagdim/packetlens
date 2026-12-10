@@ -1,6 +1,7 @@
 // Charts and diagrams for the Learn area. All numbers are fixed protocol facts or derived from the library.
 import { h } from './dom.js';
 import { PROTOCOLS, BY_ID, CATS } from './proto/index.js';
+import { t } from './i18n.js';
 
 function bars(rows, { unit = '', max, note } = {}) {
   const m = max || Math.max(...rows.map((r) => r.v));
@@ -50,9 +51,9 @@ export function createCharts(app) {
   stack.append(h('p', { class: 'fine', text: 'Click any protocol to open its page. Some protocols do not fit one layer exactly: routing protocols are shown where they run, and TLS sits between the application and TCP.' }));
 
   const ports = h('div', null,
-    h('div', { class: 'portbar', role: 'img', 'aria-label': 'Port ranges: well-known 0 to 1023, registered 1024 to 49151, dynamic 49152 to 65535' },
+    h('div', { class: 'portbar', role: 'img', 'aria-label': t('Port ranges: well-known 0 to 1023, registered 1024 to 49151, dynamic 49152 to 65535') },
       h('div', { class: 'pr a', style: 'flex:1024' }), h('div', { class: 'pr b', style: 'flex:48128' }), h('div', { class: 'pr c', style: 'flex:16384' })),
-    h('div', { class: 'portkey' }, h('span', null, h('i', { class: 'a' }), ' 0 to 1023: well-known (servers like web, mail, DNS)'), h('span', null, h('i', { class: 'b' }), ' 1024 to 49151: registered (apps register theirs)'), h('span', null, h('i', { class: 'c' }), ' 49152 to 65535: dynamic (your device picks one for each connection)')),
+    h('div', { class: 'portkey' }, h('span', null, h('i', { class: 'a' }), ' ' + t('0 to 1023: well-known (servers like web, mail, DNS)')), h('span', null, h('i', { class: 'b' }), ' ' + t('1024 to 49151: registered (apps register theirs)')), h('span', null, h('i', { class: 'c' }), ' ' + t('49152 to 65535: dynamic (your device picks one for each connection)'))),
     h('div', { class: 'chips ports' }, ...[[22, 'SSH'], [25, 'SMTP'], [53, 'DNS'], [67, 'DHCP'], [80, 'HTTP'], [110, 'POP3'], [123, 'NTP'], [143, 'IMAP'], [161, 'SNMP'], [179, 'BGP'], [389, 'LDAP'], [443, 'HTTPS'], [445, 'SMB'], [587, 'Mail submission'], [853, 'DNS over TLS'], [1883, 'MQTT'], [3389, 'RDP'], [5060, 'SIP'], [5353, 'mDNS'], [5683, 'CoAP']].map(([n, t]) => h('span', { class: 'chip' }, h('b', { text: n + ' ' }), t))));
 
   const dec = decades();
@@ -68,7 +69,7 @@ export function createCharts(app) {
   }));
 
   const el = h('section', { class: 'sub charts', id: 'view-charts' },
-    h('div', { class: 'libhero' }, h('h2', { text: 'Charts and diagrams' }), h('p', { text: 'Pictures that answer common questions: how the layers fit together, how much a header costs, why newer protocols connect faster.' })),
+    h('div', { class: 'libhero' }, h('h2', { text: t('Charts and diagrams') }), h('p', { text: t('Pictures that answer common questions: how the layers fit together, how much a header costs, why newer protocols connect faster.') })),
     card('Where protocols live', 'Networks are built in layers. Each layer uses the one below it.', stack),
     card('How many round trips until the page starts arriving?', 'A round trip (RTT) is the time for a message to go to the server and back. This counts round trips after the name is already resolved. Fewer is faster, especially on mobile and far away servers.', bars(RTT_ROWS, { unit: ' RTT', max: 4, note: 'Simple model: it ignores server time, packet loss and TCP Fast Open. TLS session resumption can save a round trip on TLS 1.2 as well.' })),
     card('Header bytes per layer (smallest size)', 'Every layer adds a header. Smaller is cheaper, but bigger headers carry more features.', bars(HEADER_MIN.map(([label, v]) => ({ label, v })), { unit: ' B', note: 'IPv4 and TCP headers can grow up to 60 bytes with options. NTP and DNS are shown at their fixed message size.' })),
